@@ -74,15 +74,59 @@ export class WordService {
         ],
       }),
     };
-    const [words, total] = await this.db.$transaction([
-      this.db.word.findMany({
-        where,
-        include: WORD_LIST_INCLUDE,
-        orderBy: [{ normalizedValue: 'asc' }, { id: 'asc' }],
-        ...getPagination(query),
-      }),
-      this.db.word.count({ where }),
-    ]);
+    const orderBy: Prisma.WordOrderByWithRelationInput[] = [
+      { normalizedValue: 'asc' },
+      { id: 'asc' },
+    ];
+    let words: Prisma.WordGetPayload<{ include: typeof WORD_LIST_INCLUDE }>[];
+    let total: number;
+    if (!search) {
+      [words, total] = await this.db.$transaction([
+        this.db.word.findMany({
+          where,
+          include: WORD_LIST_INCLUDE,
+          orderBy,
+          ...getPagination(query),
+        }),
+        this.db.word.count({ where }),
+      ]);
+    } else {
+      // Relevantlik: avval aniq moslik, keyin shu bilan boshlanadiganlar, keyin qolganlari
+      const tiers: Prisma.WordWhereInput[] = [
+        { AND: [where, { normalizedValue: search }] },
+        {
+          AND: [
+            where,
+            { normalizedValue: { startsWith: search } },
+            { NOT: { normalizedValue: search } },
+          ],
+        },
+        { AND: [where, { NOT: { normalizedValue: { startsWith: search } } }] },
+      ];
+      const counts = await this.db.$transaction(
+        tiers.map((tierWhere) => this.db.word.count({ where: tierWhere })),
+      );
+      total = counts.reduce((sum, c) => sum + c, 0);
+      let { skip, take } = getPagination(query);
+      words = [];
+      for (const [i, tierWhere] of tiers.entries()) {
+        if (take <= 0) break;
+        if (skip >= counts[i]) {
+          skip -= counts[i];
+          continue;
+        }
+        const rows = await this.db.word.findMany({
+          where: tierWhere,
+          include: WORD_LIST_INCLUDE,
+          orderBy,
+          skip,
+          take,
+        });
+        words.push(...rows);
+        take -= rows.length;
+        skip = 0;
+      }
+    }
     const items = words.map(({ meanings, ...word }) => ({
       ...word,
       firstMeaning: meanings[0] ?? null,
