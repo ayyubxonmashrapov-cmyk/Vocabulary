@@ -36,11 +36,11 @@ export class SignUpDto {
   @ApiProperty({
     type: String,
     example: 'Secret123',
-    minLength: 6,
+    minLength: 8,
     maxLength: 64,
   })
   @IsString()
-  @MinLength(6)
+  @MinLength(8)
   @MaxLength(64)
   password!: string;
 

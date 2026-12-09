@@ -27,6 +27,9 @@ export class PropertyService {
   async findAll(query: QueryPropertyDto) {
     const where: Prisma.PropertyWhereInput = {
       categoryId: query.categoryId,
+      ...(query.languageId !== undefined && {
+        category: { languageId: query.languageId },
+      }),
       ...(query.search && {
         value: { contains: query.search, mode: 'insensitive' },
       }),

@@ -12,6 +12,16 @@ import { CreateWordDto } from './dto/create-word.dto';
 import { UpdateWordDto } from './dto/update-word.dto';
 import { QueryWordDto } from './dto/query-word.dto';
 
+/** Ro'yxatdagi har bir so'z uchun: so'z turkumi va birinchi ma'no (position, keyin id bo'yicha) */
+const WORD_LIST_INCLUDE = {
+  partOfSpeech: { select: { id: true, title: true } },
+  meanings: {
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    take: 1,
+    select: { id: true, shortValue: true, value: true, cefrLevel: true },
+  },
+} satisfies Prisma.WordInclude;
+
 /** trim + lowercase + bir nechta bo'shliqni bittaga qisqartirish */
 const normalize = (value: string) =>
   value.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -66,15 +76,19 @@ export class WordService {
         ],
       }),
     };
-    const [items, total] = await this.db.$transaction([
+    const [words, total] = await this.db.$transaction([
       this.db.word.findMany({
         where,
-        include: { partOfSpeech: { select: { id: true, title: true } } },
+        include: WORD_LIST_INCLUDE,
         orderBy: [{ normalizedValue: 'asc' }, { id: 'asc' }],
         ...getPagination(query),
       }),
       this.db.word.count({ where }),
     ]);
+    const items = words.map(({ meanings, ...word }) => ({
+      ...word,
+      firstMeaning: meanings[0] ?? null,
+    }));
     return paginatedRes(items, total, query);
   }
 
@@ -267,7 +281,7 @@ export class WordService {
     });
     if (duplicate && duplicate.id !== excludeId) {
       throw new ConflictException(
-        `Bu lug'atda shu so'z turkumi bilan '${normalizedValue}' so'zi allaqachon mavjud (wordId=${duplicate.id})`,
+        `Bu lug'atda shu so'z turkumi bilan '${normalizedValue}' so'zi allaqachon mavjud`,
       );
     }
   }

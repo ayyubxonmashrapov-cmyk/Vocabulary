@@ -102,6 +102,11 @@ function loadEnv() {
 
   return {
     PORT: Number(readEnv('PORT') ?? 3000),
+    // Vergul bilan ajratilgan frontend manzillari (cookie bilan so'rovlar uchun)
+    CORS_ORIGINS: (readEnv('CORS_ORIGIN') ?? 'http://localhost:5173')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
     DATABASE_URL: readEnv('DATABASE_URL')!,
     SUPERADMIN: {
       USERNAME: readEnv('SUPERADMIN_USERNAME') ?? 'superadmin',

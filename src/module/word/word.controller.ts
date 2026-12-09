@@ -46,9 +46,14 @@ export class WordController {
     return this.wordService.create(dto);
   }
 
-  @ApiOperation({ summary: "So'z ro'yxati (pagination, qidiruv, filter)" })
+  @ApiOperation({
+    summary: "So'z ro'yxati (pagination, qidiruv, filter)",
+    description:
+      "Har bir element: so'z maydonlari, partOfSpeech { id, title } va firstMeaning { id, shortValue, value, cefrLevel } | null (eng kichik position, keyin eng kichik id bo'yicha birinchi ma'no)",
+  })
   @ApiOkResponse({
-    description: 'items va meta (total, page, limit, totalPages)',
+    description:
+      'items (firstMeaning bilan) va meta (total, page, limit, totalPages)',
   })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()

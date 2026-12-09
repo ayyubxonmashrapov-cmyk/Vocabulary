@@ -13,6 +13,11 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { QueryRoleDto } from './dto/query-role.dto';
 
+/** Ro'yxatda har bir rol uchun foydalanuvchi va permissionlar soni */
+const ROLE_LIST_INCLUDE = {
+  _count: { select: { users: true, permissions: true } },
+} satisfies Prisma.RoleInclude;
+
 @Injectable()
 export class RoleService {
   constructor(private readonly db: PrismaService) {}
@@ -30,6 +35,7 @@ export class RoleService {
     const [items, total] = await this.db.$transaction([
       this.db.role.findMany({
         where,
+        include: ROLE_LIST_INCLUDE,
         orderBy: { id: 'asc' },
         ...getPagination(query),
       }),

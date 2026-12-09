@@ -22,6 +22,11 @@ export class App {
     mkdirSync(join(uploadsDir, 'avatars'), { recursive: true });
     app.useStaticAssets(uploadsDir, { prefix: '/uploads/' });
 
+    app.enableCors({
+      origin: env.CORS_ORIGINS,
+      credentials: true,
+    });
+
     app.useGlobalPipes(
       new ValidationPipe({
         transform: true,

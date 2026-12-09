@@ -46,7 +46,11 @@ export class PropertyController {
     return this.propertyService.create(dto);
   }
 
-  @ApiOperation({ summary: "Xususiyat ro'yxati (pagination, qidiruv, filter)" })
+  @ApiOperation({
+    summary: "Xususiyat ro'yxati (pagination, qidiruv, filter)",
+    description:
+      "Filterlar birgalikda ishlaydi: categoryId, languageId (kategoriya tili bo'yicha), search (value bo'yicha)",
+  })
   @ApiOkResponse({
     description: 'items va meta (total, page, limit, totalPages)',
   })

@@ -47,9 +47,14 @@ export class RoleController {
     return this.roleService.create(dto);
   }
 
-  @ApiOperation({ summary: "Rol ro'yxati (pagination, qidiruv, filter)" })
+  @ApiOperation({
+    summary: "Rol ro'yxati (pagination, qidiruv, filter)",
+    description:
+      'Har bir element: rol maydonlari va _count { users, permissions } (biriktirilgan foydalanuvchilar va permissionlar soni)',
+  })
   @ApiOkResponse({
-    description: 'items va meta (total, page, limit, totalPages)',
+    description:
+      'items (_count { users, permissions } bilan) va meta (total, page, limit, totalPages)',
   })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
