@@ -12,10 +12,10 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { CefrLevel, PrismaClient } from '../generated/prisma/client';
+import { normalizeText } from '../src/common/helper/normalize';
 
-/** WordService.normalize() bilan aynan bir xil qoida */
-const normalize = (value: string) =>
-  value.trim().replace(/\s+/g, ' ').toLowerCase();
+/** WordService bilan aynan bir xil qoida (o'zbek apostrof variantlari ham) */
+const normalize = normalizeText;
 
 // ---------------------------------------------------------------------------
 // Taksonomiya

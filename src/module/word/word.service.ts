@@ -11,6 +11,7 @@ import { getPagination, paginatedRes } from '../../common/helper/pagination';
 import { CreateWordDto } from './dto/create-word.dto';
 import { UpdateWordDto } from './dto/update-word.dto';
 import { QueryWordDto } from './dto/query-word.dto';
+import { normalizeText } from '../../common/helper/normalize';
 
 /** Ro'yxatdagi har bir so'z uchun: so'z turkumi va birinchi ma'no (position, keyin id bo'yicha) */
 const WORD_LIST_INCLUDE = {
@@ -22,17 +23,13 @@ const WORD_LIST_INCLUDE = {
   },
 } satisfies Prisma.WordInclude;
 
-/** trim + lowercase + bir nechta bo'shliqni bittaga qisqartirish */
-const normalize = (value: string) =>
-  value.trim().replace(/\s+/g, ' ').toLowerCase();
-
 @Injectable()
 export class WordService {
   constructor(private readonly db: PrismaService) {}
 
   async create(dto: CreateWordDto) {
     await this.validateRelations(dto.dictionaryId, dto.partOfSpeechId);
-    const normalizedValue = normalize(dto.value);
+    const normalizedValue = normalizeText(dto.value);
     await this.ensureUnique(
       dto.dictionaryId,
       normalizedValue,
@@ -56,23 +53,24 @@ export class WordService {
    * qaytariladi. dictionaryId aniq berilsa, shu lug'at so'zlari (lug'at faol
    * bo'lmasa ham) qaytariladi - lug'atning o'zi /dictionaries da isActive dan
    * qat'i nazar ko'rinadi, admin esa tayyorlanayotgan lug'at bilan ishlay oladi.
+   * `cefr` — kamida bitta ma'nosi shu darajalardan birida bo'lgan so'zlar.
    */
   async findAll(query: QueryWordDto) {
+    // O'zbek apostrof variantlari (o‘ oʻ o’ …) bitta shaklga — normalizedValue bilan bir xil qoida
+    const search = query.search ? normalizeText(query.search) : '';
     const where: Prisma.WordWhereInput = {
       dictionaryId: query.dictionaryId,
       partOfSpeechId: query.partOfSpeechId,
       ...(query.dictionaryId === undefined && {
         dictionary: { isActive: true },
       }),
-      ...(query.search && {
+      ...(query.cefr?.length && {
+        meanings: { some: { cefrLevel: { in: query.cefr } } },
+      }),
+      ...(search && {
         OR: [
           { value: { contains: query.search, mode: 'insensitive' } },
-          {
-            normalizedValue: {
-              contains: normalize(query.search),
-              mode: 'insensitive',
-            },
-          },
+          { normalizedValue: { contains: search } },
         ],
       }),
     };
@@ -131,7 +129,9 @@ export class WordService {
     const dictionaryId = dto.dictionaryId ?? current.dictionaryId;
     const partOfSpeechId = dto.partOfSpeechId ?? current.partOfSpeechId;
     const normalizedValue =
-      dto.value !== undefined ? normalize(dto.value) : current.normalizedValue;
+      dto.value !== undefined
+        ? normalizeText(dto.value)
+        : current.normalizedValue;
     const dictionaryChanged = dictionaryId !== current.dictionaryId;
     const partOfSpeechChanged = partOfSpeechId !== current.partOfSpeechId;
 

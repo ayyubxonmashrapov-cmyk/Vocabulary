@@ -1,12 +1,37 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AuthGuard } from '../../common/guard/jwt-auth.guard';
 import { RolesGuard } from '../../common/guard/roles.guard';
 import { PermissionGuard } from '../../common/guard/permission.guard';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { UserId } from '../../common/decorator/current-user.decorator';
+import { RequirePermission } from '../../common/decorator/permission.decorator';
+import { PERMISSIONS } from '../../common/helper/permissions';
 import { DiscoveryService } from './discovery.service';
+import {
+  SetWordOfTheDayDto,
+  WordOfTheDayHistoryQueryDto,
+  WordOfTheDayQueryDto,
+} from './dto/word-of-the-day.dto';
 
-/** Agent D (Discovery). Qolgan controllerlar (history, search) ham shu papkada. */
+const WOTD_WORD_DOC =
+  'WotdWord = { id, value, dictionaryId, partOfSpeech { id, title }, firstMeaning { id, shortValue, value, cefrLevel } | null, dictionary { id, title, sourceLanguageCode }, pronunciations [{ value, audio, category { title } }] (≤2), example { value, usage } | null }';
+
 @ApiTags('Word of the day')
 @ApiAuth()
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
@@ -14,10 +39,43 @@ import { DiscoveryService } from './discovery.service';
 export class WordOfTheDayController {
   constructor(private readonly discoveryService: DiscoveryService) {}
 
-  @ApiOperation({ summary: "Bugungi kun so'zi (placeholder)" })
-  @ApiOkResponse({ description: '{ date, word }' })
+  @ApiOperation({
+    summary: "Kun so'zi",
+    description: `date berilmasa — bugun (Asia/Tashkent). Bugun uchun yozuv bo'lmasa avtomatik tanlanadi; boshqa sanalar uchun yozuv bo'lmasa word: null. ${WOTD_WORD_DOC}`,
+  })
+  @ApiOkResponse({ description: '{ date, isManual, word: WotdWord | null }' })
+  @ApiBadRequestResponse({ description: "Sana formati noto'g'ri" })
   @Get()
-  today() {
-    return this.discoveryService.wordOfTheDay();
+  today(@Query() query: WordOfTheDayQueryDto) {
+    return this.discoveryService.wordOfTheDay(query.date);
+  }
+
+  @ApiOperation({
+    summary: "Kun so'zlari arxivi",
+    description: "Bugungacha bo'lgan sanalar, yangisi birinchi",
+  })
+  @ApiOkResponse({
+    description: '{ items: Array<{ date, isManual, word: WotdWord }> }',
+  })
+  @Get('history')
+  history(@Query() query: WordOfTheDayHistoryQueryDto) {
+    return this.discoveryService.history(query.limit);
+  }
+
+  @ApiOperation({
+    summary: "Kun so'zini belgilash / almashtirish (permission kerak)",
+  })
+  @ApiParam({ name: 'date', example: '2026-12-09', description: 'YYYY-MM-DD' })
+  @ApiOkResponse({ description: '{ date, isManual: true, word: WotdWord }' })
+  @ApiBadRequestResponse({ description: "Sana formati noto'g'ri" })
+  @ApiNotFoundResponse({ description: "So'z topilmadi" })
+  @RequirePermission(PERMISSIONS.WORD_OF_THE_DAY.UPDATE)
+  @Put(':date')
+  set(
+    @Param('date') date: string,
+    @Body() dto: SetWordOfTheDayDto,
+    @UserId() userId: number,
+  ) {
+    return this.discoveryService.set(date, dto.wordId, userId);
   }
 }
