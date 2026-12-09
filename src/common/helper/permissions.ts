@@ -273,6 +273,31 @@ export const PERMISSIONS = {
       description: 'Rolga permission olib tashlash',
     },
   },
+  // ---- Learner features (Phase 0) ----
+  WORD_RELATIONS: {
+    CREATE: {
+      resource: 'word-relations',
+      action: 'create',
+      description: "So'zlar orasida bog'lanish (sinonim, antonim...) yaratish",
+    },
+    UPDATE: {
+      resource: 'word-relations',
+      action: 'update',
+      description: "So'zlar bog'lanishini tahrirlash",
+    },
+    DELETE: {
+      resource: 'word-relations',
+      action: 'delete',
+      description: "So'zlar bog'lanishini o'chirish",
+    },
+  },
+  WORD_OF_THE_DAY: {
+    UPDATE: {
+      resource: 'word-of-the-day',
+      action: 'update',
+      description: "Kun so'zini belgilash yoki almashtirish",
+    },
+  },
   USER_PERMISSIONS: {
     CREATE: {
       resource: 'user-permissions',

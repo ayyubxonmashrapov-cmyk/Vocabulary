@@ -30,6 +30,18 @@ model User {
   permissions   UserPermission[]
   refreshTokens RefreshToken[]
 
+  // ---- Learner features (back-relations only, no columns) ----
+  wordLists        WordList[]
+  reviewCards      ReviewCard[]
+  reviewLogs       ReviewLog[]
+  quizAttempts     QuizAttempt[]
+  activityDays     UserActivityDay[]
+  stats            UserStats?
+  wordViews        WordView[]
+  searchHistory    SearchHistory[]
+  wordsOfTheDaySet WordOfTheDay[]
+  wordRelations    WordRelation[]
+
   @@map("users")
 }
 
@@ -220,8 +232,17 @@ model Word {
   meanings       Meaning[]
   pronunciations Pronunciation[]
 
+  // ---- Learner features (back-relations only) ----
+  listItems     WordListItem[]
+  wordsOfTheDay WordOfTheDay[]
+  views         WordView[]
+  relationsFrom WordRelation[] @relation("WordRelationFrom")
+  relationsTo   WordRelation[] @relation("WordRelationTo")
+
   @@unique([dictionaryId, normalizedValue, partOfSpeechId])
   @@index([normalizedValue])
+  /// pg_trgm: tez `contains`/`startsWith` (ILIKE) qidiruv va similarity()
+  @@index([normalizedValue(ops: raw("gin_trgm_ops"))], map: "words_normalized_value_trgm_idx", type: Gin)
   @@index([partOfSpeechId])
   @@map("words")
 }
@@ -240,7 +261,15 @@ model Meaning {
   examples   Example[]
   properties MeaningProperty[]
 
+  // ---- Learner features (back-relations only) ----
+  listItems     WordListItem[]
+  reviewCards   ReviewCard[]
+  wordRelations WordRelation[]
+
   @@index([wordId])
+  @@index([cefrLevel])
+  /// pg_trgm: ma'nolar ichida qidiruv (reverse search)
+  @@index([normalizedValue(ops: raw("gin_trgm_ops"))], map: "meanings_normalized_value_trgm_idx", type: Gin)
   @@map("meanings")
 }
 
@@ -294,4 +323,259 @@ model Pronunciation {
   @@index([wordId])
   @@index([categoryId])
   @@map("pronunciations")
+}
+
+// =====================================================================
+// Learner features (Phase 0, migration 20261209200000_learner_features)
+// Contract: docs/learner-features-contract.md
+// =====================================================================
+
+// ---------- Agent L: saved words / word lists ----------
+
+/// Foydalanuvchining so'z ro'yxati. isDefault=true — "Saqlanganlar" (har userda bitta, servisda lazy yaratiladi).
+model WordList {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  title       String   @db.VarChar(128)
+  description String?  @db.VarChar(512)
+  isDefault   Boolean  @default(false) @map("is_default")
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items WordListItem[]
+
+  @@index([userId, isDefault])
+  @@map("word_lists")
+}
+
+/// Ro'yxatdagi element = aniq ma'no (meaningId). wordId — denormalizatsiya (servis meaning.wordId dan to'ldiradi).
+model WordListItem {
+  listId    Int      @map("list_id")
+  meaningId Int      @map("meaning_id")
+  wordId    Int      @map("word_id")
+  note      String?  @db.VarChar(256)
+  addedAt   DateTime @default(now()) @map("added_at")
+
+  list    WordList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  meaning Meaning  @relation(fields: [meaningId], references: [id], onDelete: Cascade)
+  word    Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@id([listId, meaningId])
+  @@index([meaningId])
+  @@index([wordId])
+  @@map("word_list_items")
+}
+
+// ---------- Agent S: SRS flashcards (SM-2), quizzes, progress ----------
+
+/// SM-2 kartasi (user x ma'no). repetitions=0 va lastReviewedAt=null — "new".
+model ReviewCard {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  meaningId      Int       @map("meaning_id")
+  easeFactor     Float     @default(2.5) @map("ease_factor")
+  intervalDays   Int       @default(0) @map("interval_days")
+  repetitions    Int       @default(0)
+  lapses         Int       @default(0)
+  dueAt          DateTime  @default(now()) @map("due_at")
+  lastReviewedAt DateTime? @map("last_reviewed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meaning Meaning     @relation(fields: [meaningId], references: [id], onDelete: Cascade)
+  logs    ReviewLog[]
+
+  @@unique([userId, meaningId])
+  @@index([userId, dueAt])
+  @@map("review_cards")
+}
+
+enum ReviewGrade {
+  again
+  hard
+  good
+  easy
+
+  @@map("review_grade")
+}
+
+model ReviewLog {
+  id           Int         @id @default(autoincrement())
+  cardId       Int         @map("card_id")
+  userId       Int         @map("user_id")
+  grade        ReviewGrade
+  prevInterval Int         @map("prev_interval")
+  newInterval  Int         @map("new_interval")
+  easeFactor   Float       @map("ease_factor")
+  reviewedAt   DateTime    @default(now()) @map("reviewed_at")
+
+  card ReviewCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([cardId])
+  @@index([userId, reviewedAt])
+  @@map("review_logs")
+}
+
+enum QuizMode {
+  word_to_meaning
+  meaning_to_word
+  typing
+  mixed
+
+  @@map("quiz_mode")
+}
+
+enum QuizSource {
+  saved
+  list
+  srs
+  dictionary
+
+  @@map("quiz_source")
+}
+
+/// Generate paytida yaratiladi (questions — server tomonda, javobsiz qaytariladi), submit'da completedAt to'ldiriladi.
+model QuizAttempt {
+  id          Int        @id @default(autoincrement())
+  userId      Int        @map("user_id")
+  source      QuizSource
+  sourceId    Int?       @map("source_id")
+  mode        QuizMode
+  total       Int
+  correct     Int        @default(0)
+  xpEarned    Int        @default(0) @map("xp_earned")
+  durationMs  Int?       @map("duration_ms")
+  /// [{ meaningId, type, optionIds? }] — to'g'ri javob kaliti, klientga yuborilmaydi
+  questions   Json
+  /// [{ meaningId, given, correct }] — submit natijasi
+  answers     Json?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  completedAt DateTime?  @map("completed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("quiz_attempts")
+}
+
+/// Kunlik faollik (Asia/Tashkent kalendar kuni). Faqat ActivityService yozadi.
+model UserActivityDay {
+  userId     Int      @map("user_id")
+  date       DateTime @db.Date
+  xp         Int      @default(0)
+  reviews    Int      @default(0)
+  quizzes    Int      @default(0)
+  newCards   Int      @default(0) @map("new_cards")
+  savedWords Int      @default(0) @map("saved_words")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+  @@index([date])
+  @@map("user_activity_days")
+}
+
+/// Streak va umumiy XP. Faqat ActivityService yozadi (dailyGoalXp ni Study agenti PATCH qilishi mumkin).
+model UserStats {
+  userId         Int       @id @map("user_id")
+  currentStreak  Int       @default(0) @map("current_streak")
+  longestStreak  Int       @default(0) @map("longest_streak")
+  lastActiveDate DateTime? @map("last_active_date") @db.Date
+  totalXp        Int       @default(0) @map("total_xp")
+  dailyGoalXp    Int       @default(20) @map("daily_goal_xp")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_stats")
+}
+
+// ---------- Agent D: word of the day, history, search ----------
+
+model WordOfTheDay {
+  date      DateTime @id @db.Date
+  wordId    Int      @map("word_id")
+  /// true — admin qo'lda belgilagan (PUT), false — avtomatik tanlangan
+  isManual  Boolean  @default(false) @map("is_manual")
+  setById   Int?     @map("set_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  word  Word  @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  setBy User? @relation(fields: [setById], references: [id], onDelete: SetNull)
+
+  @@index([wordId])
+  @@map("word_of_the_day")
+}
+
+/// Yaqinda ko'rilgan so'zlar (user x so'z bitta qator, upsert).
+model WordView {
+  userId        Int      @map("user_id")
+  wordId        Int      @map("word_id")
+  viewCount     Int      @default(1) @map("view_count")
+  firstViewedAt DateTime @default(now()) @map("first_viewed_at")
+  lastViewedAt  DateTime @default(now()) @map("last_viewed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word Word @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@id([userId, wordId])
+  @@index([userId, lastViewedAt])
+  @@index([wordId])
+  @@map("word_views")
+}
+
+model SearchHistory {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @map("user_id")
+  query           String   @db.VarChar(128)
+  normalizedQuery String   @map("normalized_query") @db.VarChar(128)
+  dictionaryId    Int?     @map("dictionary_id")
+  resultCount     Int?     @map("result_count")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([normalizedQuery])
+  @@map("search_history")
+}
+
+// ---------- Agent R: word relations ----------
+
+enum WordRelationType {
+  synonym
+  antonym
+  related
+  idiom
+  phrasal_verb
+
+  @@map("word_relation_type")
+}
+
+/// Yo'naltirilgan bog'lanish: wordId --type--> relatedWordId. Simmetrik juftlik = ikkita qator (servis yaratadi/o'chiradi).
+model WordRelation {
+  id            Int              @id @default(autoincrement())
+  wordId        Int              @map("word_id")
+  relatedWordId Int              @map("related_word_id")
+  type          WordRelationType
+  /// ixtiyoriy: qaysi ma'noga tegishli (wordId ning ma'nosi)
+  meaningId     Int?             @map("meaning_id")
+  note          String?          @db.VarChar(256)
+  position      Int              @default(1)
+  createdById   Int?             @map("created_by_id")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  word        Word     @relation("WordRelationFrom", fields: [wordId], references: [id], onDelete: Cascade)
+  relatedWord Word     @relation("WordRelationTo", fields: [relatedWordId], references: [id], onDelete: Cascade)
+  meaning     Meaning? @relation(fields: [meaningId], references: [id], onDelete: Cascade)
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([wordId, relatedWordId, type])
+  @@index([relatedWordId])
+  @@index([meaningId])
+  @@map("word_relations")
 }
