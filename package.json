@@ -23,7 +23,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "seed:demo": "tsx prisma/seed-demo.ts",
     "seed:demo:clean": "tsx prisma/seed-demo.ts --clean",
-    "renormalize": "tsx prisma/renormalize.ts"
+    "renormalize": "tsx prisma/renormalize.ts",
+    "seed:taxonomy": "tsx prisma/seed-taxonomy.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
