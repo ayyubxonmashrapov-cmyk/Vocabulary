@@ -24,7 +24,8 @@
     "seed:demo": "tsx prisma/seed-demo.ts",
     "seed:demo:clean": "tsx prisma/seed-demo.ts --clean",
     "renormalize": "tsx prisma/renormalize.ts",
-    "seed:taxonomy": "tsx prisma/seed-taxonomy.ts"
+    "seed:taxonomy": "tsx prisma/seed-taxonomy.ts",
+    "seed:dictionaries": "tsx prisma/seed-dictionaries.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
