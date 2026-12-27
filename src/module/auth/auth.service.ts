@@ -28,6 +28,7 @@ import {
   revokeAllSessions,
   revokeSession,
   rotateSession,
+  wasJustRotated,
   sessionMeta,
 } from '../../common/helper/sessions';
 
@@ -37,6 +38,9 @@ const ROLE_TITLES_SELECT = {
 
 @Injectable()
 export class AuthService {
+  /** Mavjud bo'lmagan username uchun ham bcrypt ishlaydi: javob vaqtidan username borligi bilinmaydi */
+  private readonly dummyHash = Crypt.hashData('');
+
   constructor(private readonly db: PrismaService) {}
 
   async signUp(dto: SignUpDto, req: Request, res: Response) {
@@ -79,7 +83,7 @@ export class AuthService {
     });
     const isMatchPass = await Crypt.compareData(
       dto.password,
-      user ? user.password : '',
+      user ? user.password : await this.dummyHash,
     );
     if (!user || !isMatchPass) {
       throw new UnauthorizedException('Username yoki parol xato');
@@ -123,26 +127,16 @@ export class AuthService {
       // Allaqachon almashtirilgan (rotated) token qayta kelgan — u o'g'irlangan
       // bo'lishi mumkin: foydalanuvchining barcha sessiyalari bekor qilinadi
       if (session?.replacedById) {
+        if (await wasJustRotated(this.db, verified.jti, userId)) {
+          return this.respondToParallelRefresh(userId, res);
+        }
         await revokeAllSessions(this.db, session.userId);
         return this.rejectRefresh(res, true);
       }
       return this.rejectRefresh(res, false);
     }
 
-    // Rollar DB dan qayta o'qiladi: olib tashlangan rollar yangi tokenga tushmaydi
-    const user = await this.db.user.findUnique({
-      where: { id: userId },
-      select: { id: true, username: true, ...ROLE_TITLES_SELECT },
-    });
-    if (!user) {
-      Token.clearCookie(res);
-      throw new UnauthorizedException('Tizimda bunday foydalanuvchi topilmadi');
-    }
-    const payload = this.toPayload({
-      id: user.id,
-      username: user.username,
-      roles: user.roles.map((r) => r.role.title),
-    });
+    const payload = await this.loadPayload(userId, res);
     // Refresh token rotation: eski sessiya bekor qilinadi, yangisi yaratiladi
     const tokens = await rotateSession(
       this.db,
@@ -151,11 +145,42 @@ export class AuthService {
       sessionMeta(req),
     );
     if (!tokens) {
-      // Shu token parallel so'rovda allaqachon ishlatilgan — reuse deb hisoblanadi
+      // Shu token parallel so'rovda ishlatilgan (masalan, ikkinchi tab)
+      if (await wasJustRotated(this.db, verified.jti, userId)) {
+        return this.respondToParallelRefresh(userId, res);
+      }
       await revokeAllSessions(this.db, userId);
       return this.rejectRefresh(res, true);
     }
     return this.respondWithTokens(payload, tokens, res);
+  }
+
+  /**
+   * Parallel refresh: birinchi so'rov yangi refresh cookie ni o'rnatgan, shuning uchun
+   * bu yerda faqat access token beriladi (refresh cookie ustidan yozilmaydi).
+   */
+  private async respondToParallelRefresh(userId: number, res: Response) {
+    const payload = await this.loadPayload(userId, res);
+    const { accessToken } = await Token.getToken(payload);
+    Token.setCookie(res, accessToken);
+    return this.sessionRes(payload);
+  }
+
+  /** Rollar DB dan qayta o'qiladi: olib tashlangan rollar yangi tokenga tushmaydi */
+  private async loadPayload(userId: number, res: Response): Promise<IPayload> {
+    const user = await this.db.user.findUnique({
+      where: { id: userId },
+      select: { id: true, username: true, ...ROLE_TITLES_SELECT },
+    });
+    if (!user) {
+      Token.clearCookie(res);
+      throw new UnauthorizedException('Tizimda bunday foydalanuvchi topilmadi');
+    }
+    return this.toPayload({
+      id: user.id,
+      username: user.username,
+      roles: user.roles.map((r) => r.role.title),
+    });
   }
 
   /** Joriy sessiyani bekor qiladi; token yaroqsiz bo'lsa ham cookie lar tozalanadi */
@@ -281,6 +306,10 @@ export class AuthService {
 
   private respondWithTokens(payload: IPayload, tokens: IToken, res: Response) {
     Token.setCookie(res, tokens.accessToken, tokens.refreshToken);
+    return this.sessionRes(payload);
+  }
+
+  private sessionRes(payload: IPayload) {
     return successRes(
       {
         id: payload.sub,

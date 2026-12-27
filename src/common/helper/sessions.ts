@@ -15,6 +15,12 @@ import { IToken } from '../interface/IToken.interface';
 /** Bekor qilingan sessiyalar shuncha kun saqlanadi (reuse aniqlash uchun) */
 export const REVOKED_SESSION_RETENTION_DAYS = 30;
 
+/**
+ * Almashtirilgan refresh token shu vaqt ichida qayta kelsa, bu o'g'irlik emas:
+ * bir nechta tab bir vaqtda refresh qilgan
+ */
+export const REFRESH_GRACE_MS = 10 * 1000;
+
 const USER_AGENT_MAX = 256;
 const IP_MAX = 64;
 
@@ -120,6 +126,38 @@ export async function rotateSession(
     });
     return tokens;
   });
+}
+
+/**
+ * `id` sessiyasi hozirgina almashtirilganmi va o'rniga kelgan sessiya hali faolmi
+ * (chiqib ketilgan yoki bekor qilingan bo'lsa — false).
+ */
+export async function wasJustRotated(
+  db: SessionDb,
+  id: string,
+  userId: number,
+): Promise<boolean> {
+  const session = await db.refreshToken.findUnique({
+    where: { id },
+    select: { userId: true, revokedAt: true, replacedById: true },
+  });
+  if (
+    !session?.replacedById ||
+    !session.revokedAt ||
+    session.userId !== userId ||
+    Date.now() - session.revokedAt.getTime() > REFRESH_GRACE_MS
+  ) {
+    return false;
+  }
+  const active = await db.refreshToken.count({
+    where: {
+      id: session.replacedById,
+      userId,
+      revokedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+  });
+  return active > 0;
 }
 
 /** Bitta sessiyani bekor qiladi; bekor qilingan bo'lsa true */

@@ -94,7 +94,7 @@ export class AuthController {
   @ApiUnauthorizedResponse({
     description:
       "Refresh token yaroqsiz yoki yo'q, sessiya yakunlangan yoki foydalanuvchi o'chirilgan. " +
-      "Allaqachon almashtirilgan refresh token qayta yuborilsa (reuse), foydalanuvchining barcha sessiyalari bekor qilinadi. Har ikkala holatda cookie lar o'chiriladi",
+      "Almashtirilganiga 10 soniyadan oshgan refresh token qayta yuborilsa (reuse), foydalanuvchining barcha sessiyalari bekor qilinadi. Har ikkala holatda cookie lar o'chiriladi",
   })
   @Post('refresh')
   refreshToken(

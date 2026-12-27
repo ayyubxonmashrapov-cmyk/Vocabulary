@@ -81,7 +81,7 @@ function loadEnv() {
     );
   }
 
-  const accessTime = readEnv('ACCESS_TOKEN_TIME') ?? '1d';
+  const accessTime = readEnv('ACCESS_TOKEN_TIME') ?? '15m';
   const refreshTime = readEnv('REFRESH_TOKEN_TIME') ?? '7d';
   const badTimes = (
     [
