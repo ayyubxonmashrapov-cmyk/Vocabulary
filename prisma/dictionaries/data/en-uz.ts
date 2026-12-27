@@ -1,5 +1,5 @@
 /**
- * Inglizcha – o'zbekcha lug'at (en-uz): 118 ta asosiy so'z, A1–B1.
+ * Inglizcha – o'zbekcha lug'at (en-uz): 148 ta asosiy so'z, A1–B2.
  *
  * Manbalar (2026-12 da tekshirilgan):
  *  - Oxford University Press, "The Oxford 3000 by CEFR level" (PDF) —
@@ -29,6 +29,15 @@
  * Kuchli/kuchsiz shaklga ega yordamchi so'zlarda (you, he, at, and, but, can,
  * must, because) urg'uli (kuchli) shakl berilgan.
  *
+ * Keyin qo'shilgan 30 ta so'z (dream … nature, travel … share, find out,
+ * look after, famous … brave) boshqacha tekshirilgan, chunki OALD maqolalari ochilmadi:
+ *  - CEFR — "American Oxford 3000" ro'yxatidagi so'z+turkum darajasi (ma'no
+ *    darajasida emas); find out va look after — Cambridge "A2 Key" so'zlar
+ *    ro'yxatida borligi uchun A2.
+ *  - IPA OALD uslubida yozilgan, lekin OALD bilan solishtirilmagan; US
+ *    talaffuzi (frazali fe'llardan tashqari) CMU Pronouncing Dictionary bilan
+ *    solishtirilgan.
+ *
  * O'zbekcha tarjimalar: zamonaviy adabiy o'zbek tili, lotin yozuvi, ASCII
  * apostrof (o', g'). Misollar OALD ma'no ta'riflariga mos, o'quvchi darajasidagi
  * qisqa gaplar.
@@ -51,6 +60,7 @@ const SG = { category: 'Number', value: 'singular' };
 const PL = { category: 'Number', value: 'plural' };
 const COORD = { category: 'Conjunction type', value: 'coordinating' };
 const SUBORD = { category: 'Conjunction type', value: 'subordinating' };
+const INSEP = { category: 'Separability', value: 'inseparable' };
 const CARD = { category: 'Numeral type', value: 'cardinal' };
 
 const d: DictionarySeed = {
@@ -58,7 +68,7 @@ const d: DictionarySeed = {
   targetLanguage: 'uz',
   title: "Inglizcha – o'zbekcha lug'at",
   description:
-    "Ingliz tilining eng muhim 118 ta asosiy so'zi (asosan A1–A2, bir nechtasi B1): ot, fe'l, sifat, ravish, olmosh, predlog, bog'lovchi, son, undov va modal fe'llar. So'zlar va CEFR darajalari Oxford 3000 (CEFR bo'yicha) ro'yxati hamda Oxford Advanced Learner's Dictionary ma'no belgilari asosida; Britaniya va Amerika talaffuzi (IPA) OALD dan. Har bir ma'noda o'zbekcha tarjima va tarjimali misol gap bor.",
+    "Ingliz tilining eng muhim 148 ta asosiy so'zi (asosan A1–A2, bir nechtasi B1–B2): ot, fe'l, frazali fe'l, sifat, ravish, olmosh, predlog, bog'lovchi, son, undov va modal fe'llar. So'zlar va CEFR darajalari Oxford 3000 (CEFR bo'yicha) ro'yxati hamda Oxford Advanced Learner's Dictionary ma'no belgilari asosida; Britaniya va Amerika talaffuzi (IPA) berilgan. Har bir ma'noda o'zbekcha tarjima va tarjimali misol gap bor.",
   isActive: true,
   words: [
     // ───────────────────────────── noun ─────────────────────────────
@@ -814,6 +824,246 @@ const d: DictionarySeed = {
       ],
     },
 
+    {
+      value: 'dream',
+      pos: 'noun',
+      pronunciations: [UK('/driːm/'), US('/driːm/')],
+      meanings: [
+        {
+          value: "tush — uyqu paytida ko'riladigan voqea va tasvirlar",
+          shortValue: 'tush',
+          cefr: 'a2',
+          properties: [C],
+          examples: [
+            {
+              value: 'I had a strange dream last night.',
+              usage: "Kecha tunda g'alati tush ko'rdim.",
+            },
+          ],
+        },
+        {
+          value: 'orzu — kishi juda istaydigan, amalga oshishini kutadigan narsa',
+          shortValue: 'orzu',
+          cefr: 'a2',
+          properties: [C],
+          examples: [
+            {
+              value: 'Her dream is to become a doctor.',
+              usage: "Uning orzusi — shifokor bo'lish.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'future',
+      pos: 'noun',
+      pronunciations: [UK('/ˈfjuːtʃə(r)/'), US('/ˈfjuːtʃər/')],
+      meanings: [
+        {
+          value: 'kelajak — hozirdan keyin keladigan vaqt',
+          shortValue: 'kelajak',
+          cefr: 'a1',
+          properties: [SG],
+          examples: [
+            {
+              value: 'What are your plans for the future?',
+              usage: 'Kelajak uchun qanday rejalaringiz bor?',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'success',
+      pos: 'noun',
+      pronunciations: [UK('/səkˈses/'), US('/səkˈses/')],
+      meanings: [
+        {
+          value: "muvaffaqiyat — ko'zlangan maqsadga yoki yaxshi natijaga erishish",
+          shortValue: 'muvaffaqiyat',
+          cefr: 'a1',
+          properties: [U],
+          examples: [
+            {
+              value: 'Hard work is the key to success.',
+              usage: 'Mehnat — muvaffaqiyat kaliti.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'failure',
+      pos: 'noun',
+      pronunciations: [UK('/ˈfeɪljə(r)/'), US('/ˈfeɪljər/')],
+      meanings: [
+        {
+          value: 'muvaffaqiyatsizlik — maqsadga erisha olmaslik',
+          shortValue: 'muvaffaqiyatsizlik',
+          cefr: 'b2',
+          properties: [U],
+          examples: [
+            {
+              value: 'Do not be afraid of failure.',
+              usage: "Muvaffaqiyatsizlikdan qo'rqmang.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'knowledge',
+      pos: 'noun',
+      pronunciations: [UK('/ˈnɒlɪdʒ/'), US('/ˈnɑːlɪdʒ/')],
+      meanings: [
+        {
+          value: "bilim — o'qish yoki tajriba orqali olingan ma'lumot va tushunchalar",
+          shortValue: 'bilim',
+          cefr: 'a2',
+          properties: [U],
+          examples: [
+            {
+              value: 'She has a good knowledge of history.',
+              usage: 'U tarixni yaxshi biladi.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'technology',
+      pos: 'noun',
+      pronunciations: [UK('/tekˈnɒlədʒi/'), US('/tekˈnɑːlədʒi/')],
+      meanings: [
+        {
+          value: "texnologiya — ilmiy bilimlarni amalda, masalan yangi qurilmalar yaratishda qo'llash",
+          shortValue: 'texnologiya',
+          cefr: 'a2',
+          properties: [U, C],
+          examples: [
+            {
+              value: 'Technology is changing the way we learn.',
+              usage: "Texnologiya o'rganish usulimizni o'zgartirmoqda.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'journey',
+      pos: 'noun',
+      pronunciations: [UK('/ˈdʒɜːni/'), US('/ˈdʒɜːrni/')],
+      meanings: [
+        {
+          value: "safar, yo'l — bir joydan boshqa joyga, ayniqsa uzoqqa borish",
+          shortValue: 'safar',
+          cefr: 'b1',
+          properties: [C],
+          examples: [
+            {
+              value: 'The journey takes about three hours.',
+              usage: 'Safar taxminan uch soat davom etadi.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'adventure',
+      pos: 'noun',
+      pronunciations: [UK('/ədˈventʃə(r)/'), US('/ədˈventʃər/')],
+      meanings: [
+        {
+          value: "sarguzasht — g'ayrioddiy, hayajonli yoki xavfli voqea yoki safar",
+          shortValue: 'sarguzasht',
+          cefr: 'a2',
+          properties: [C],
+          examples: [
+            {
+              value: 'Our trip to the mountains was a real adventure.',
+              usage: "Tog'larga safarimiz haqiqiy sarguzasht bo'ldi.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'opportunity',
+      pos: 'noun',
+      pronunciations: [UK('/ˌɒpəˈtjuːnəti/'), US('/ˌɑːpərˈtuːnəti/')],
+      meanings: [
+        {
+          value: 'imkoniyat — biror ishni qilish uchun qulay vaqt yoki sharoit',
+          shortValue: 'imkoniyat',
+          cefr: 'a2',
+          properties: [C, U],
+          examples: [
+            {
+              value: 'This is a great opportunity to practise your English.',
+              usage: 'Bu ingliz tilingizni mashq qilish uchun ajoyib imkoniyat.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'health',
+      pos: 'noun',
+      pronunciations: [UK('/helθ/'), US('/helθ/')],
+      meanings: [
+        {
+          value: "sog'liq, salomatlik — inson tanasi yoki ruhiyatining holati",
+          shortValue: "sog'liq",
+          cefr: 'a1',
+          properties: [U],
+          examples: [
+            {
+              value: 'Fresh fruit is good for your health.',
+              usage: "Yangi mevalar sog'liq uchun foydali.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'culture',
+      pos: 'noun',
+      pronunciations: [UK('/ˈkʌltʃə(r)/'), US('/ˈkʌltʃər/')],
+      meanings: [
+        {
+          value: "madaniyat — xalq yoki jamiyatning urf-odatlari, san'ati va turmush tarzi",
+          shortValue: 'madaniyat',
+          cefr: 'a1',
+          properties: [U, C],
+          examples: [
+            {
+              value: 'I want to learn more about Uzbek culture.',
+              usage: "Men o'zbek madaniyati haqida ko'proq bilmoqchiman.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'nature',
+      pos: 'noun',
+      pronunciations: [UK('/ˈneɪtʃə(r)/'), US('/ˈneɪtʃər/')],
+      meanings: [
+        {
+          value: "tabiat — inson yaratmagan olam: o'simliklar, hayvonlar, tog'lar, dengizlar",
+          shortValue: 'tabiat',
+          cefr: 'a2',
+          properties: [U],
+          examples: [
+            {
+              value: 'We must protect nature.',
+              usage: 'Biz tabiatni asrashimiz kerak.',
+            },
+          ],
+        },
+      ],
+    },
     // ───────────────────────────── verb ─────────────────────────────
     {
       value: 'go',
@@ -1559,6 +1809,197 @@ const d: DictionarySeed = {
       ],
     },
 
+    {
+      value: 'travel',
+      pos: 'verb',
+      pronunciations: [UK('/ˈtrævl/'), US('/ˈtrævl/')],
+      meanings: [
+        {
+          value: 'sayohat qilmoq, safar qilmoq — bir joydan boshqa joyga borish',
+          shortValue: 'sayohat qilmoq',
+          cefr: 'a1',
+          properties: [REG, I],
+          examples: [
+            {
+              value: 'I love travelling to new places.',
+              usage: "Men yangi joylarga sayohat qilishni yaxshi ko'raman.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'discover',
+      pos: 'verb',
+      pronunciations: [UK('/dɪˈskʌvə(r)/'), US('/dɪˈskʌvər/')],
+      meanings: [
+        {
+          value: "kashf qilmoq, topmoq — ilgari noma'lum bo'lgan narsani birinchi bo'lib aniqlash",
+          shortValue: 'kashf qilmoq',
+          cefr: 'a2',
+          properties: [REG, T],
+          examples: [
+            {
+              value: 'Scientists have discovered a new planet.',
+              usage: 'Olimlar yangi sayyorani kashf qilishdi.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'explore',
+      pos: 'verb',
+      pronunciations: [UK('/ɪkˈsplɔː(r)/'), US('/ɪkˈsplɔːr/')],
+      meanings: [
+        {
+          value: "o'rganib chiqmoq, kezib chiqmoq — joyni yaxshiroq bilish uchun aylanib ko'rish",
+          shortValue: 'kezib chiqmoq',
+          cefr: 'b1',
+          properties: [REG, T, I],
+          examples: [
+            {
+              value: 'We spent the day exploring the old city.',
+              usage: "Biz kunni eski shaharni kezib o'tkazdik.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'achieve',
+      pos: 'verb',
+      pronunciations: [UK('/əˈtʃiːv/'), US('/əˈtʃiːv/')],
+      meanings: [
+        {
+          value: 'erishmoq — harakat va mehnat bilan maqsadga yetish',
+          shortValue: 'erishmoq',
+          cefr: 'a2',
+          properties: [REG, T],
+          examples: [
+            {
+              value: 'You can achieve your goals if you work hard.',
+              usage: "Ko'p mehnat qilsangiz, maqsadlaringizga erisha olasiz.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'imagine',
+      pos: 'verb',
+      pronunciations: [UK('/ɪˈmædʒɪn/'), US('/ɪˈmædʒɪn/')],
+      meanings: [
+        {
+          value: 'tasavvur qilmoq — biror narsani xayolda gavdalantirish',
+          shortValue: 'tasavvur qilmoq',
+          cefr: 'a1',
+          properties: [REG, T, I],
+          examples: [
+            {
+              value: 'Imagine a world without music.',
+              usage: 'Musiqasiz dunyoni tasavvur qiling.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'improve',
+      pos: 'verb',
+      pronunciations: [UK('/ɪmˈpruːv/'), US('/ɪmˈpruːv/')],
+      meanings: [
+        {
+          value: "yaxshilamoq, yaxshilanmoq — avvalgidan yaxshiroq qilish yoki bo'lish",
+          shortValue: 'yaxshilamoq, yaxshilanmoq',
+          cefr: 'a1',
+          properties: [REG, T, I],
+          examples: [
+            {
+              value: 'I want to improve my English.',
+              usage: 'Men ingliz tilimni yaxshilamoqchiman.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'create',
+      pos: 'verb',
+      pronunciations: [UK('/kriˈeɪt/'), US('/kriˈeɪt/')],
+      meanings: [
+        {
+          value: 'yaratmoq — yangi narsani yuzaga keltirish',
+          shortValue: 'yaratmoq',
+          cefr: 'a1',
+          properties: [REG, T],
+          examples: [
+            {
+              value: 'They created a new website for students.',
+              usage: "Ular o'quvchilar uchun yangi sayt yaratishdi.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'share',
+      pos: 'verb',
+      pronunciations: [UK('/ʃeə(r)/'), US('/ʃer/')],
+      meanings: [
+        {
+          value: "bo'lishmoq, baham ko'rmoq — biror narsani boshqalar bilan birga ishlatish yoki ularga ham berish",
+          shortValue: "bo'lishmoq",
+          cefr: 'a1',
+          properties: [REG, T, I],
+          examples: [
+            {
+              value: 'He shared his lunch with a friend.',
+              usage: "U tushligini do'sti bilan bo'lishdi.",
+            },
+          ],
+        },
+      ],
+    },
+    // ───────────────────────────── phrasal verb ─────────────────────────────
+    {
+      value: 'find out',
+      pos: 'phrasal verb',
+      pronunciations: [UK('/ˌfaɪnd ˈaʊt/'), US('/ˌfaɪnd ˈaʊt/')],
+      meanings: [
+        {
+          value: "bilib olmoq, aniqlamoq — so'rab, o'qib yoki izlab ma'lumot olish",
+          shortValue: 'bilib olmoq',
+          cefr: 'a2',
+          properties: [IRR, T, I],
+          examples: [
+            {
+              value: 'I need to find out what time the train leaves.',
+              usage: 'Poyezd soat nechada ketishini bilib olishim kerak.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'look after',
+      pos: 'phrasal verb',
+      pronunciations: [UK('/ˌlʊk ˈɑːftə(r)/'), US('/ˌlʊk ˈæftər/')],
+      meanings: [
+        {
+          value: "g'amxo'rlik qilmoq, qaramoq — biror kishi yoki narsaning holi uchun javobgar bo'lish",
+          shortValue: 'qaramoq',
+          cefr: 'a2',
+          properties: [REG, T, INSEP],
+          examples: [
+            {
+              value: 'She looks after her little brother after school.',
+              usage: 'U maktabdan keyin ukasiga qaraydi.',
+            },
+          ],
+        },
+      ],
+    },
     // ─────────────────────────── adjective ───────────────────────────
     {
       value: 'good',
@@ -1967,6 +2408,158 @@ const d: DictionarySeed = {
       ],
     },
 
+    {
+      value: 'famous',
+      pos: 'adjective',
+      pronunciations: [UK('/ˈfeɪməs/'), US('/ˈfeɪməs/')],
+      meanings: [
+        {
+          value: "mashhur, taniqli — ko'p odamlar biladigan",
+          shortValue: 'mashhur',
+          cefr: 'a1',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'Samarkand is famous for its beautiful buildings.',
+              usage: "Samarqand go'zal binolari bilan mashhur.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'important',
+      pos: 'adjective',
+      pronunciations: [UK('/ɪmˈpɔːtnt/'), US('/ɪmˈpɔːrtnt/')],
+      meanings: [
+        {
+          value: "muhim — katta ahamiyatga yoki ta'sirga ega bo'lgan",
+          shortValue: 'muhim',
+          cefr: 'a1',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'It is important to sleep well.',
+              usage: 'Yaxshi uxlash muhim.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'modern',
+      pos: 'adjective',
+      pronunciations: [UK('/ˈmɒdn/'), US('/ˈmɑːdərn/')],
+      meanings: [
+        {
+          value: 'zamonaviy — hozirgi davrga oid; eng yangi usul va uskunalarga asoslangan',
+          shortValue: 'zamonaviy',
+          cefr: 'a1',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'They work in a modern office.',
+              usage: 'Ular zamonaviy ofisda ishlashadi.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'ancient',
+      pos: 'adjective',
+      pronunciations: [UK('/ˈeɪnʃənt/'), US('/ˈeɪnʃənt/')],
+      meanings: [
+        {
+          value: "qadimgi, qadimiy — juda uzoq o'tmishga oid",
+          shortValue: 'qadimgi',
+          cefr: 'a2',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'Khiva is an ancient city.',
+              usage: 'Xiva — qadimiy shahar.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'useful',
+      pos: 'adjective',
+      pronunciations: [UK('/ˈjuːsfl/'), US('/ˈjuːsfl/')],
+      meanings: [
+        {
+          value: 'foydali — ishga yaraydigan, yordam beradigan',
+          shortValue: 'foydali',
+          cefr: 'a1',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'This dictionary is very useful.',
+              usage: "Bu lug'at juda foydali.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'successful',
+      pos: 'adjective',
+      pronunciations: [UK('/səkˈsesfl/'), US('/səkˈsesfl/')],
+      meanings: [
+        {
+          value: 'muvaffaqiyatli — maqsadiga yoki yaxshi natijaga erishgan',
+          shortValue: 'muvaffaqiyatli',
+          cefr: 'a2',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'She is a successful writer.',
+              usage: 'U — muvaffaqiyatli yozuvchi.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'creative',
+      pos: 'adjective',
+      pronunciations: [UK('/kriˈeɪtɪv/'), US('/kriˈeɪtɪv/')],
+      meanings: [
+        {
+          value: "ijodkor, ijodiy — yangi g'oyalar yarata oladigan yoki shuni talab qiladigan",
+          shortValue: 'ijodkor',
+          cefr: 'a2',
+          properties: [MORE],
+          examples: [
+            {
+              value: 'She is a very creative designer.',
+              usage: 'U juda ijodkor dizayner.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      value: 'brave',
+      pos: 'adjective',
+      pronunciations: [UK('/breɪv/'), US('/breɪv/')],
+      meanings: [
+        {
+          value: "jasur, botir — xavf yoki qiyinchilikdan qo'rqmaydigan",
+          shortValue: 'jasur',
+          cefr: 'b1',
+          properties: [ER],
+          examples: [
+            {
+              value: 'The brave boy saved his friend.',
+              usage: "Jasur bola do'stini qutqardi.",
+            },
+          ],
+        },
+      ],
+    },
     // ──────────────────────────── adverb ────────────────────────────
     {
       value: 'very',
@@ -2907,6 +3500,19 @@ const d: DictionarySeed = {
     { from: 'friend', to: 'friendship', type: 'related' },
     { from: 'read', to: 'write', type: 'related' },
     { from: 'like', to: 'love', type: 'related', note: "love — kuchliroq ma'no" },
+    { from: 'success', to: 'failure', type: 'antonym' },
+    { from: 'modern', to: 'ancient', type: 'antonym', note: 'zamonaviy — qadimiy' },
+    { from: 'discover', to: 'find out', type: 'synonym', note: "find out — ma'lumotni bilib olish" },
+    { from: 'success', to: 'successful', type: 'related' },
+    { from: 'achieve', to: 'success', type: 'related' },
+    { from: 'create', to: 'creative', type: 'related' },
+    { from: 'know', to: 'knowledge', type: 'related', note: 'bilmoq — bilim' },
+    { from: 'learn', to: 'knowledge', type: 'related' },
+    { from: 'discover', to: 'explore', type: 'related' },
+    { from: 'travel', to: 'journey', type: 'related', note: 'sayohat qilmoq — safar' },
+    { from: 'journey', to: 'adventure', type: 'related' },
+    { from: 'dream', to: 'imagine', type: 'related' },
+    { from: 'language', to: 'culture', type: 'related' },
   ],
 };
 
