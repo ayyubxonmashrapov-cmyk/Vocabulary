@@ -12,6 +12,7 @@ import { CreateWordDto } from './dto/create-word.dto';
 import { UpdateWordDto } from './dto/update-word.dto';
 import { QueryWordDto } from './dto/query-word.dto';
 import { normalizeText } from '../../common/helper/normalize';
+import { WORD_DETAIL_INCLUDE } from './word-detail';
 
 /** Ro'yxatdagi har bir so'z uchun: so'z turkumi va birinchi ma'no (position, keyin id bo'yicha) */
 const WORD_LIST_INCLUDE = {
@@ -140,27 +141,7 @@ export class WordService {
       where: { id, ...(guest && { dictionary: { isActive: true } }) },
       include: {
         dictionary: { select: { id: true, title: true } },
-        partOfSpeech: { select: { id: true, title: true } },
-        meanings: {
-          orderBy: [{ position: 'asc' }, { id: 'asc' }],
-          include: {
-            examples: { orderBy: { id: 'asc' } },
-            properties: {
-              select: {
-                property: {
-                  select: {
-                    id: true,
-                    value: true,
-                    category: { select: { id: true, title: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-        pronunciations: {
-          include: { category: { select: { id: true, title: true } } },
-        },
+        ...WORD_DETAIL_INCLUDE,
       },
     });
     if (!word) {

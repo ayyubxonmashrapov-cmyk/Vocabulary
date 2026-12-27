@@ -60,6 +60,11 @@ is set, the superadmin user.
   Dictionaries, words, search, word relations and the word of the day can be read without an
   account, but guests see only active dictionaries. Mark such endpoints with `@Public()`. Other GET
   endpoints are open to any signed-in user, and user data needs `users:read`.
+- **Dictionary download.** `GET /dictionaries/:id/export` returns a whole active dictionary so the
+  browser can search it without the database. The gzipped file is kept in process memory for 5
+  minutes and dropped when content is edited through the API. After `seed:dictionaries`, the new
+  words can take up to 5 minutes to appear in it. The browser search copies the logic of
+  `word.service.ts` and `search.service.ts`, so change both together.
 - **Attempt limits.** Sign-in: 10 per 15 minutes for one username and IP, 100 per 15 minutes for one
   IP. Sign-up: 30 per hour for one IP. Counters are kept in process memory. Behind a reverse proxy,
   set Express `trust proxy`, or all users share the proxy's IP.

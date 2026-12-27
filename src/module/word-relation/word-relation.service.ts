@@ -9,37 +9,8 @@ import { Prisma, WordRelationType } from '../../../generated/prisma/client';
 import { successRes } from '../../common/helper/success-response';
 import { CreateWordRelationDto } from './dto/create-word-relation.dto';
 import { UpdateWordRelationDto } from './dto/update-word-relation.dto';
-import {
-  DIRECTIONAL_TYPES,
-  groupRelations,
-  isSymmetricType,
-  resolveSymmetric,
-  type RelationItem,
-} from './word-relation.logic';
-
-/** WordBrief: { id, value, dictionaryId, partOfSpeech, firstMeaning } */
-const WORD_BRIEF_SELECT = {
-  id: true,
-  value: true,
-  dictionaryId: true,
-  partOfSpeech: { select: { id: true, title: true } },
-  meanings: {
-    orderBy: [{ position: 'asc' }, { id: 'asc' }],
-    take: 1,
-    select: { id: true, shortValue: true, value: true, cefrLevel: true },
-  },
-} satisfies Prisma.WordSelect;
-
-type WordBriefRow = Prisma.WordGetPayload<{
-  select: typeof WORD_BRIEF_SELECT;
-}>;
-
-const toWordBrief = ({ meanings, ...word }: WordBriefRow) => ({
-  ...word,
-  firstMeaning: meanings[0] ?? null,
-});
-
-type WordBrief = ReturnType<typeof toWordBrief>;
+import { loadRelationGroups } from './word-relation.loader';
+import { isSymmetricType, resolveSymmetric } from './word-relation.logic';
 
 const emptyToNull = (value: string | null | undefined) =>
   value === undefined
@@ -52,59 +23,15 @@ const emptyToNull = (value: string | null | undefined) =>
 export class WordRelationService {
   constructor(private readonly db: PrismaService) {}
 
-  /**
-   * So'zning bog'lanishlari turlar bo'yicha guruhlangan holda.
-   * Chiquvchi (out) qatorlarning hammasi + kiruvchi (in) qatorlar faqat idiom/phrasal_verb uchun.
-   * Simmetrik turlar juft qator (A→B, B→A) sifatida saqlangani uchun dublikat bo'lmaydi.
-   */
+  /** So'zning bog'lanishlari turlar bo'yicha guruhlangan holda (qarang: loadRelationGroups) */
   async findForWord(wordId: number, guest = false) {
     // Mehmonga nofaol lug'atlarning so'zlari ko'rsatilmaydi
     const visible: Prisma.WordWhereInput = guest
       ? { dictionary: { isActive: true } }
       : {};
     await this.ensureWord(wordId, visible);
-    const [outRows, inRows] = await Promise.all([
-      this.db.wordRelation.findMany({
-        where: { wordId, relatedWord: visible },
-        select: {
-          id: true,
-          type: true,
-          meaningId: true,
-          note: true,
-          position: true,
-          relatedWord: { select: WORD_BRIEF_SELECT },
-        },
-      }),
-      this.db.wordRelation.findMany({
-        where: {
-          relatedWordId: wordId,
-          type: { in: DIRECTIONAL_TYPES },
-          word: visible,
-        },
-        select: {
-          id: true,
-          type: true,
-          meaningId: true,
-          note: true,
-          position: true,
-          word: { select: WORD_BRIEF_SELECT },
-        },
-      }),
-    ]);
-
-    const items: RelationItem<WordBrief>[] = [
-      ...outRows.map(({ relatedWord, ...row }) => ({
-        ...row,
-        direction: 'out' as const,
-        word: toWordBrief(relatedWord),
-      })),
-      ...inRows.map(({ word, ...row }) => ({
-        ...row,
-        direction: 'in' as const,
-        word: toWordBrief(word),
-      })),
-    ];
-    return successRes({ wordId, groups: groupRelations(items) });
+    const groups = await loadRelationGroups(this.db, [wordId], visible);
+    return successRes({ wordId, groups: groups.get(wordId) ?? [] });
   }
 
   async create(dto: CreateWordRelationDto, userId: number) {
