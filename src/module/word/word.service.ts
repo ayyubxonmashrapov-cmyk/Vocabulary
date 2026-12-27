@@ -53,15 +53,16 @@ export class WordService {
    * qaytariladi. dictionaryId aniq berilsa, shu lug'at so'zlari (lug'at faol
    * bo'lmasa ham) qaytariladi - lug'atning o'zi /dictionaries da isActive dan
    * qat'i nazar ko'rinadi, admin esa tayyorlanayotgan lug'at bilan ishlay oladi.
+   * `guest` (tizimga kirmagan) uchun nofaol lug'at so'zlari hech qachon qaytarilmaydi.
    * `cefr` — kamida bitta ma'nosi shu darajalardan birida bo'lgan so'zlar.
    */
-  async findAll(query: QueryWordDto) {
+  async findAll(query: QueryWordDto, guest = false) {
     // O'zbek apostrof variantlari (o‘ oʻ o’ …) bitta shaklga — normalizedValue bilan bir xil qoida
     const search = query.search ? normalizeText(query.search) : '';
     const where: Prisma.WordWhereInput = {
       dictionaryId: query.dictionaryId,
       partOfSpeechId: query.partOfSpeechId,
-      ...(query.dictionaryId === undefined && {
+      ...((guest || query.dictionaryId === undefined) && {
         dictionary: { isActive: true },
       }),
       ...(query.cefr?.length && {
@@ -134,9 +135,9 @@ export class WordService {
     return paginatedRes(items, total, query);
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, guest = false) {
     const word = await this.db.word.findUnique({
-      where: { id },
+      where: { id, ...(guest && { dictionary: { isActive: true } }) },
       include: {
         dictionary: { select: { id: true, title: true } },
         partOfSpeech: { select: { id: true, title: true } },

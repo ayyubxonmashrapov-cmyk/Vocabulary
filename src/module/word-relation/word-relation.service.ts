@@ -57,11 +57,15 @@ export class WordRelationService {
    * Chiquvchi (out) qatorlarning hammasi + kiruvchi (in) qatorlar faqat idiom/phrasal_verb uchun.
    * Simmetrik turlar juft qator (A→B, B→A) sifatida saqlangani uchun dublikat bo'lmaydi.
    */
-  async findForWord(wordId: number) {
-    await this.ensureWord(wordId);
+  async findForWord(wordId: number, guest = false) {
+    // Mehmonga nofaol lug'atlarning so'zlari ko'rsatilmaydi
+    const visible: Prisma.WordWhereInput = guest
+      ? { dictionary: { isActive: true } }
+      : {};
+    await this.ensureWord(wordId, visible);
     const [outRows, inRows] = await Promise.all([
       this.db.wordRelation.findMany({
-        where: { wordId },
+        where: { wordId, relatedWord: visible },
         select: {
           id: true,
           type: true,
@@ -72,7 +76,11 @@ export class WordRelationService {
         },
       }),
       this.db.wordRelation.findMany({
-        where: { relatedWordId: wordId, type: { in: DIRECTIONAL_TYPES } },
+        where: {
+          relatedWordId: wordId,
+          type: { in: DIRECTIONAL_TYPES },
+          word: visible,
+        },
         select: {
           id: true,
           type: true,
@@ -238,9 +246,9 @@ export class WordRelationService {
     return (_max.position ?? 0) + 1;
   }
 
-  private async ensureWord(id: number) {
-    const word = await this.db.word.findUnique({
-      where: { id },
+  private async ensureWord(id: number, visible: Prisma.WordWhereInput = {}) {
+    const word = await this.db.word.findFirst({
+      where: { ...visible, id },
       select: { id: true },
     });
     if (!word) throw new NotFoundException("So'z topilmadi");

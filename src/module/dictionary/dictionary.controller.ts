@@ -24,6 +24,8 @@ import { PermissionGuard } from '../../common/guard/permission.guard';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { Public } from '../../common/decorator/public.decorator';
+import { IsGuest } from '../../common/decorator/current-user.decorator';
 import { DictionaryService } from './dictionary.service';
 import { CreateDictionaryDto } from './dto/create-dictionary.dto';
 import { UpdateDictionaryDto } from './dto/update-dictionary.dto';
@@ -51,17 +53,19 @@ export class DictionaryController {
     description: 'items va meta (total, page, limit, totalPages)',
   })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
+  @Public()
   @Get()
-  findAll(@Query() query: QueryDictionaryDto) {
-    return this.dictionaryService.findAll(query);
+  findAll(@Query() query: QueryDictionaryDto, @IsGuest() guest: boolean) {
+    return this.dictionaryService.findAll(query, guest);
   }
 
   @ApiOperation({ summary: "Lug'atni id bo'yicha olish" })
   @ApiOkResponse({ description: "Lug'at ma'lumotlari" })
   @ApiNotFoundResponse({ description: "Lug'at topilmadi" })
+  @Public()
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.dictionaryService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @IsGuest() guest: boolean) {
+    return this.dictionaryService.findOne(id, guest);
   }
 
   @ApiOperation({ summary: "Lug'atni tahrirlash (permission kerak)" })

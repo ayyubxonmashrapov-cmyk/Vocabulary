@@ -57,7 +57,9 @@ is set, the superadmin user.
   old refresh token ends all sessions, except within 10 seconds of rotation, when another tab is
   refreshing at the same time.
 - **Access.** `resource:action` permissions come from roles plus per-user allow or deny overrides.
-  Most GET endpoints are open to any signed-in user. User data needs `users:read`.
+  Dictionaries, words, search, word relations and the word of the day can be read without an
+  account, but guests see only active dictionaries. Mark such endpoints with `@Public()`. Other GET
+  endpoints are open to any signed-in user, and user data needs `users:read`.
 - **Attempt limits.** Sign-in: 10 per 15 minutes for one username and IP, 100 per 15 minutes for one
   IP. Sign-up: 30 per hour for one IP. Counters are kept in process memory. Behind a reverse proxy,
   set Express `trust proxy`, or all users share the proxy's IP.

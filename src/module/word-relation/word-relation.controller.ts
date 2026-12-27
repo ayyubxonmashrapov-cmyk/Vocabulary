@@ -23,8 +23,9 @@ import { AuthGuard } from '../../common/guard/jwt-auth.guard';
 import { RolesGuard } from '../../common/guard/roles.guard';
 import { PermissionGuard } from '../../common/guard/permission.guard';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { Public } from '../../common/decorator/public.decorator';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
-import { UserId } from '../../common/decorator/current-user.decorator';
+import { IsGuest, UserId } from '../../common/decorator/current-user.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { WordRelationService } from './word-relation.service';
 import { CreateWordRelationDto } from './dto/create-word-relation.dto';
@@ -53,9 +54,10 @@ export class WordRelationController {
   })
   @ApiOkResponse({ description: '{ wordId, groups }' })
   @ApiNotFoundResponse({ description: "So'z topilmadi" })
+  @Public()
   @Get()
-  findForWord(@Query() query: QueryWordRelationDto) {
-    return this.wordRelationService.findForWord(query.wordId);
+  findForWord(@Query() query: QueryWordRelationDto, @IsGuest() guest: boolean) {
+    return this.wordRelationService.findForWord(query.wordId, guest);
   }
 
   @ApiOperation({

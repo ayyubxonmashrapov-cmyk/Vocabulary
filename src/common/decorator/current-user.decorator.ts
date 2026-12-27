@@ -28,3 +28,9 @@ export const CurrentUser = createParamDecorator(
     return req.user;
   },
 );
+
+/** `@Public()` endpointlarda: so'rov tizimga kirmasdan yuborilgan */
+export const IsGuest = createParamDecorator(
+  (_key: string | undefined, ctx: ExecutionContext): boolean =>
+    !ctx.switchToHttp().getRequest<AuthRequest>().user,
+);

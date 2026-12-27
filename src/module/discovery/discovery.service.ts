@@ -34,29 +34,35 @@ const toWotd = (row: WotdRow) => ({
   word: toWotdWord(row.word),
 });
 
+/** Mehmonga nofaol lug'atdagi so'z ko'rsatilmaydi (admin qo'lda tanlagan bo'lsa ham) */
+const guestWhere = (
+  guest: boolean,
+): Pick<Prisma.WordOfTheDayWhereInput, 'word'> =>
+  guest ? { word: { dictionary: { isActive: true } } } : {};
+
 /** Agent D (Discovery): kun so'zi. */
 @Injectable()
 export class DiscoveryService {
   constructor(private readonly db: PrismaService) {}
 
   /** GET /word-of-the-day?date= — faqat BUGUN uchun yo'q bo'lsa avtomatik tanlanadi */
-  async wordOfTheDay(date?: string) {
+  async wordOfTheDay(date?: string, guest = false) {
     const today = tashkentDay();
     const day = date ?? today;
     this.assertDay(day);
-    const row =
-      day === today ? await this.ensureToday(today) : await this.find(day);
+    if (day === today) await this.ensureToday(today);
+    const row = await this.find(day, guest);
     return successRes(
       row ? toWotd(row) : { date: day, isManual: false, word: null },
     );
   }
 
   /** GET /word-of-the-day/history — bugungacha (shu jumladan), yangisi birinchi */
-  async history(limit: number) {
+  async history(limit: number, guest = false) {
     const today = tashkentDay();
     await this.ensureToday(today);
     const rows = await this.db.wordOfTheDay.findMany({
-      where: { date: { lte: dayToDate(today) } },
+      where: { date: { lte: dayToDate(today) }, ...guestWhere(guest) },
       orderBy: { date: 'desc' },
       take: limit,
       select: WOTD_ROW_SELECT,
@@ -92,9 +98,9 @@ export class DiscoveryService {
     }
   }
 
-  private find(day: string) {
+  private find(day: string, guest = false) {
     return this.db.wordOfTheDay.findUnique({
-      where: { date: dayToDate(day) },
+      where: { date: dayToDate(day), ...guestWhere(guest) },
       select: WOTD_ROW_SELECT,
     });
   }

@@ -24,11 +24,13 @@ export class DictionaryService {
     return successRes(dictionary, 201);
   }
 
-  async findAll(query: QueryDictionaryDto) {
+  /** `guest` — tizimga kirmagan: faqat faol lug'atlar */
+  async findAll(query: QueryDictionaryDto, guest = false) {
     const where: Prisma.DictionaryWhereInput = {
       sourceLanguageId: query.sourceLanguageId,
       targetLanguageId: query.targetLanguageId,
       isActive: query.isActive,
+      ...(guest && { AND: { isActive: true } }),
       ...(query.search && {
         title: { contains: query.search, mode: 'insensitive' },
       }),
@@ -48,9 +50,9 @@ export class DictionaryService {
     return paginatedRes(items, total, query);
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, guest = false) {
     const dictionary = await this.db.dictionary.findUnique({
-      where: { id },
+      where: { id, ...(guest && { isActive: true }) },
       include: {
         sourceLanguage: LANGUAGE_SELECT,
         targetLanguage: LANGUAGE_SELECT,

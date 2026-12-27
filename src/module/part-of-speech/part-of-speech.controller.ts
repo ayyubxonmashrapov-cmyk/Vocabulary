@@ -25,6 +25,7 @@ import { PermissionGuard } from '../../common/guard/permission.guard';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { Public } from '../../common/decorator/public.decorator';
 import { PartOfSpeechService } from './part-of-speech.service';
 import { CreatePartOfSpeechDto } from './dto/create-part-of-speech.dto';
 import { UpdatePartOfSpeechDto } from './dto/update-part-of-speech.dto';
@@ -55,6 +56,7 @@ export class PartOfSpeechController {
     description: 'items va meta (total, page, limit, totalPages)',
   })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
+  @Public()
   @Get()
   findAll(@Query() query: QueryPartOfSpeechDto) {
     return this.partOfSpeechService.findAll(query);

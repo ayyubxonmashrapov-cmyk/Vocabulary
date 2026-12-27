@@ -31,10 +31,13 @@ const sqlNormalize = (column: Prisma.Sql) =>
 const MEANING_SHORT_N = sqlNormalize(Prisma.raw('m.short_value'));
 const MEANING_VALUE_N = Prisma.sql`coalesce(m.normalized_value, ${sqlNormalize(Prisma.raw('m.value'))})`;
 
-/** dictionaryId berilsa — faqat shu lug'at (faol bo'lmasa ham), aks holda faqat faol lug'atlar */
-const dictionaryFilter = (dictionaryId?: number) =>
+/**
+ * dictionaryId berilsa — faqat shu lug'at (faol bo'lmasa ham), aks holda faqat faol lug'atlar.
+ * `guest` (tizimga kirmagan) uchun har doim faqat faol lug'atlar.
+ */
+const dictionaryFilter = (dictionaryId: number | undefined, guest: boolean) =>
   dictionaryId
-    ? Prisma.sql`w.dictionary_id = ${dictionaryId}`
+    ? Prisma.sql`w.dictionary_id = ${dictionaryId} ${guest ? Prisma.sql`AND d.is_active` : Prisma.empty}`
     : Prisma.sql`d.is_active`;
 
 const excludeIds = (ids: number[]) =>
@@ -51,10 +54,10 @@ export class SearchService {
    * 2) joy qolsa — ma'noning qisqa qiymati (shortValue) prefiksi (o'zbekcha → inglizcha),
    * 3) joy qolsa — pg_trgm o'xshashligi (≥ 3 belgi; xato yozilgan so'zlar uchun).
    */
-  async suggest({ q, dictionaryId, limit }: SuggestQueryDto) {
+  async suggest({ q, dictionaryId, limit }: SuggestQueryDto, guest = false) {
     const nq = normalizeText(q);
     if (!nq) return successRes({ items: [] });
-    const dict = dictionaryFilter(dictionaryId);
+    const dict = dictionaryFilter(dictionaryId, guest);
     const prefix = `${escapeLike(nq)}%`;
     const hits: { id: number; match: SuggestMatch }[] = [];
 
@@ -111,7 +114,10 @@ export class SearchService {
   }
 
   /** GET /search/did-you-mean: pg_trgm o'xshash so'zlar (aynan mos keladigan so'z chiqarilmaydi) */
-  async didYouMean({ q, dictionaryId, limit }: DidYouMeanQueryDto) {
+  async didYouMean(
+    { q, dictionaryId, limit }: DidYouMeanQueryDto,
+    guest = false,
+  ) {
     const nq = normalizeText(q);
     if (nq.length < 2) return successRes({ items: [] });
     const rows = await this.db.$queryRaw<
@@ -120,7 +126,7 @@ export class SearchService {
       SELECT w.id, w.normalized_value, similarity(w.normalized_value, ${nq})::float8 AS score
       FROM words w
       JOIN dictionaries d ON d.id = w.dictionary_id
-      WHERE ${dictionaryFilter(dictionaryId)}
+      WHERE ${dictionaryFilter(dictionaryId, guest)}
         AND w.normalized_value % ${nq}
         AND w.normalized_value <> ${nq}
       ORDER BY score DESC, char_length(w.normalized_value), w.id
@@ -149,13 +155,13 @@ export class SearchService {
    * Ma'no matni (normalizedValue) yoki qisqa qiymati (shortValue) ichida qidiradi.
    * Tartib: aynan mos → boshlanishi mos → ichida; keyin so'z uzunligi va alifbo.
    */
-  async meanings(query: SearchMeaningsQueryDto) {
+  async meanings(query: SearchMeaningsQueryDto, guest = false) {
     const nq = normalizeText(query.q);
     if (!nq) return paginatedRes([], 0, query);
     const contains = `%${escapeLike(nq)}%`;
     const prefix = `${escapeLike(nq)}%`;
     const where = Prisma.sql`
-      ${dictionaryFilter(query.dictionaryId)}
+      ${dictionaryFilter(query.dictionaryId, guest)}
       ${query.partOfSpeechId ? Prisma.sql`AND w.part_of_speech_id = ${query.partOfSpeechId}` : Prisma.empty}
       ${query.cefr?.length ? Prisma.sql`AND m.cefr_level::text IN (${Prisma.join(query.cefr)})` : Prisma.empty}
       AND (${MEANING_VALUE_N} LIKE ${contains} OR ${MEANING_SHORT_N} LIKE ${contains})

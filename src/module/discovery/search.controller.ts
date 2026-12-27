@@ -9,6 +9,8 @@ import { AuthGuard } from '../../common/guard/jwt-auth.guard';
 import { RolesGuard } from '../../common/guard/roles.guard';
 import { PermissionGuard } from '../../common/guard/permission.guard';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { Public } from '../../common/decorator/public.decorator';
+import { IsGuest } from '../../common/decorator/current-user.decorator';
 import { SearchService } from './search.service';
 import {
   DidYouMeanQueryDto,
@@ -22,6 +24,7 @@ const WORD_BRIEF_DOC =
 /** Agent D (Discovery): qidiruv yordamchilari. `/words/:id` bilan to'qnashmasligi uchun alohida controller. */
 @ApiTags('Search')
 @ApiAuth()
+@Public()
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
 @Controller('search')
 export class SearchController {
@@ -34,8 +37,8 @@ export class SearchController {
   @ApiOkResponse({ description: '{ items: Array<WordBrief & { match }> }' })
   @ApiBadRequestResponse({ description: "q bo'sh yoki juda uzun" })
   @Get('suggest')
-  suggest(@Query() query: SuggestQueryDto) {
-    return this.searchService.suggest(query);
+  suggest(@Query() query: SuggestQueryDto, @IsGuest() guest: boolean) {
+    return this.searchService.suggest(query, guest);
   }
 
   @ApiOperation({
@@ -44,8 +47,8 @@ export class SearchController {
   })
   @ApiOkResponse({ description: '{ items: Array<WordBrief & { score }> }' })
   @Get('did-you-mean')
-  didYouMean(@Query() query: DidYouMeanQueryDto) {
-    return this.searchService.didYouMean(query);
+  didYouMean(@Query() query: DidYouMeanQueryDto, @IsGuest() guest: boolean) {
+    return this.searchService.didYouMean(query, guest);
   }
 
   @ApiOperation({
@@ -58,7 +61,7 @@ export class SearchController {
       'items: [{ meaning: { id, shortValue, value, cefrLevel }, word: { id, value, dictionaryId, partOfSpeech { id, title } } }], meta',
   })
   @Get('meanings')
-  meanings(@Query() query: SearchMeaningsQueryDto) {
-    return this.searchService.meanings(query);
+  meanings(@Query() query: SearchMeaningsQueryDto, @IsGuest() guest: boolean) {
+    return this.searchService.meanings(query, guest);
   }
 }

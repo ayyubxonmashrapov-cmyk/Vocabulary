@@ -19,7 +19,8 @@ import { AuthGuard } from '../../common/guard/jwt-auth.guard';
 import { RolesGuard } from '../../common/guard/roles.guard';
 import { PermissionGuard } from '../../common/guard/permission.guard';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
-import { UserId } from '../../common/decorator/current-user.decorator';
+import { Public } from '../../common/decorator/public.decorator';
+import { IsGuest, UserId } from '../../common/decorator/current-user.decorator';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { DiscoveryService } from './discovery.service';
@@ -45,9 +46,10 @@ export class WordOfTheDayController {
   })
   @ApiOkResponse({ description: '{ date, isManual, word: WotdWord | null }' })
   @ApiBadRequestResponse({ description: "Sana formati noto'g'ri" })
+  @Public()
   @Get()
-  today(@Query() query: WordOfTheDayQueryDto) {
-    return this.discoveryService.wordOfTheDay(query.date);
+  today(@Query() query: WordOfTheDayQueryDto, @IsGuest() guest: boolean) {
+    return this.discoveryService.wordOfTheDay(query.date, guest);
   }
 
   @ApiOperation({
@@ -57,9 +59,13 @@ export class WordOfTheDayController {
   @ApiOkResponse({
     description: '{ items: Array<{ date, isManual, word: WotdWord }> }',
   })
+  @Public()
   @Get('history')
-  history(@Query() query: WordOfTheDayHistoryQueryDto) {
-    return this.discoveryService.history(query.limit);
+  history(
+    @Query() query: WordOfTheDayHistoryQueryDto,
+    @IsGuest() guest: boolean,
+  ) {
+    return this.discoveryService.history(query.limit, guest);
   }
 
   @ApiOperation({
