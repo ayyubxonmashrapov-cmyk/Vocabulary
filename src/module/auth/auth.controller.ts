@@ -32,7 +32,10 @@ import {
   RefreshToken,
 } from '../../common/decorator/get-cookie.decorator';
 import { UserId } from '../../common/decorator/current-user.decorator';
+import { RateLimit } from '../../common/decorator/rate-limit.decorator';
 import { AuthGuard } from '../../common/guard/jwt-auth.guard';
+
+const MINUTE_MS = 60 * 1000;
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -48,6 +51,7 @@ export class AuthController {
   })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiConflictResponse({ description: 'Username band' })
+  @RateLimit({ limit: 30, windowMs: 60 * MINUTE_MS })
   @Post('signup')
   signUp(
     @Body() dto: SignUpDto,
@@ -64,6 +68,11 @@ export class AuthController {
   })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiUnauthorizedResponse({ description: 'Username yoki parol xato' })
+  @RateLimit(
+    { limit: 10, windowMs: 15 * MINUTE_MS, bodyField: 'username' },
+    // Bitta IP ortida ko'p odam bo'lishi mumkin (ofis, sinf), shuning uchun kengroq
+    { limit: 100, windowMs: 15 * MINUTE_MS },
+  )
   @Post('signin')
   signIn(
     @Body() dto: SignInDto,
