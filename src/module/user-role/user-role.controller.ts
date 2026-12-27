@@ -49,22 +49,26 @@ export class UserRoleController {
   }
 
   @ApiOperation({
-    summary: "Foydalanuvchi roli ro'yxati (userId / roleId bo'yicha filter)",
+    summary:
+      "Foydalanuvchi roli ro'yxati (userId / roleId bo'yicha filter, users:read kerak)",
   })
   @ApiOkResponse({
     description: 'items va meta (total, page, limit, totalPages)',
   })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
+  @RequirePermission(PERMISSIONS.USERS.READ)
   @Get()
   findAll(@Query() query: QueryUserRoleDto) {
     return this.userRoleService.findAll(query);
   }
 
   @ApiOperation({
-    summary: "Foydalanuvchi rolini kalit juftligi bo'yicha olish",
+    summary:
+      "Foydalanuvchi rolini kalit juftligi bo'yicha olish (users:read kerak)",
   })
   @ApiOkResponse({ description: "Bog'lanish ma'lumotlari" })
   @ApiNotFoundResponse({ description: "Bog'lanish topilmadi" })
+  @RequirePermission(PERMISSIONS.USERS.READ)
   @Get(':userId/:roleId')
   findOne(
     @Param('userId', ParseIntPipe) userId: number,
