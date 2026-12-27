@@ -33,6 +33,7 @@ model User {
   // ---- Learner features (back-relations only, no columns) ----
   wordLists        WordList[]
   reviewCards      ReviewCard[]
+  wordSaveRewards  WordSaveReward[]
   reviewLogs       ReviewLog[]
   quizAttempts     QuizAttempt[]
   activityDays     UserActivityDay[]
@@ -263,6 +264,7 @@ model Meaning {
 
   // ---- Learner features (back-relations only) ----
   listItems     WordListItem[]
+  saveRewards   WordSaveReward[]
   reviewCards   ReviewCard[]
   wordRelations WordRelation[]
 
@@ -368,6 +370,20 @@ model WordListItem {
   @@map("word_list_items")
 }
 
+/// Ma'noni saqlagani uchun XP berilgani: qayta saqlash XP bermaydi. Faqat WordListService yozadi.
+model WordSaveReward {
+  userId    Int      @map("user_id")
+  meaningId Int      @map("meaning_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meaning Meaning @relation(fields: [meaningId], references: [id], onDelete: Cascade)
+
+  @@id([userId, meaningId])
+  @@index([meaningId])
+  @@map("word_save_rewards")
+}
+
 // ---------- Agent S: SRS flashcards (SM-2), quizzes, progress ----------
 
 /// SM-2 kartasi (user x ma'no). repetitions=0 va lastReviewedAt=null — "new".
@@ -381,6 +397,8 @@ model ReviewCard {
   lapses         Int       @default(0)
   dueAt          DateTime  @default(now()) @map("due_at")
   lastReviewedAt DateTime? @map("last_reviewed_at")
+  /// Foydalanuvchi kartani o'chirgan: navbatga tushmaydi, qator qayta yaratilmasligi uchun saqlanadi
+  removedAt      DateTime? @map("removed_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
   user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)

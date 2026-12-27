@@ -29,7 +29,11 @@ describe('WordListService', () => {
     isDefault: true,
   };
 
-  function setup(opts: { itemExists?: boolean; meaning?: object | null }) {
+  function setup(opts: {
+    itemExists?: boolean;
+    meaning?: object | null;
+    rewarded?: boolean;
+  }) {
     const db = {
       wordList: {
         findFirst: jest.fn().mockResolvedValue(defaultList),
@@ -46,6 +50,12 @@ describe('WordListService', () => {
         count: jest.fn().mockResolvedValue(opts.itemExists ? 1 : 0),
         create: jest.fn().mockResolvedValue({}),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      reviewCard: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      wordSaveReward: {
+        createMany: jest
+          .fn()
+          .mockResolvedValue({ count: opts.rewarded ? 0 : 1 }),
       },
     };
     const activity = { record: jest.fn().mockResolvedValue({}) };
@@ -64,6 +74,23 @@ describe('WordListService', () => {
       data: { listId: 10, meaningId: 5, wordId: 7 },
     });
     expect(activity.record).toHaveBeenCalledWith(1, 'word_saved', 1);
+  });
+
+  it('saving again a meaning that was already rewarded gives no XP', async () => {
+    const { db, activity, service } = setup({ rewarded: true });
+    const res = await service.toggleSaved(1, { meaningId: 5 });
+    expect(res.data).toMatchObject({ saved: true });
+    expect(db.wordListItem.create).toHaveBeenCalled();
+    expect(activity.record).not.toHaveBeenCalled();
+  });
+
+  it('saving a meaning brings back its removed card', async () => {
+    const { db, service } = setup({});
+    await service.toggleSaved(1, { meaningId: 5 });
+    expect(db.reviewCard.updateMany).toHaveBeenCalledWith({
+      where: { userId: 1, meaningId: 5, removedAt: { not: null } },
+      data: { removedAt: null },
+    });
   });
 
   it('toggle removes an already saved meaning without recording XP', async () => {

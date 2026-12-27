@@ -106,7 +106,7 @@ How `record()` works:
 
 | Who | When | Call |
 |---|---|---|
-| L | A meaning is newly saved (toggle on, or newly added to any list) | `record(uid, 'word_saved', XP_RULES.WORD_SAVED)` |
+| L | A meaning is saved for the first time (toggle on, or added to any list). Saving it again gives nothing: `word_save_rewards` keeps one row per user and meaning | `record(uid, 'word_saved', XP_RULES.WORD_SAVED)` |
 | S | Each flashcard review | `record(uid, 'review', XP_RULES.REVIEW)` |
 | S | A review card is newly created (single or bulk: one call per created card, or once with the count of cards × 0 XP) | `record(uid, 'card_added', XP_RULES.CARD_ADDED)` |
 | S | A quiz is submitted | `record(uid, 'quiz', correct * XP_RULES.QUIZ_CORRECT_ANSWER + XP_RULES.QUIZ_COMPLETED)` |
@@ -141,7 +141,7 @@ Prisma model names:
 |---|---|---|
 | `WordList` (`word_lists`) | `id, userId, title(128), description?(512), isDefault, isPublic, createdAt, updatedAt` | L |
 | `WordListItem` (`word_list_items`) | PK `(listId, meaningId)`, `wordId` (denormalized: set it from `meaning.wordId`), `note?(256)`, `addedAt` | L |
-| `ReviewCard` (`review_cards`) | `id, userId, meaningId` (unique together), `easeFactor=2.5, intervalDays=0, repetitions=0, lapses=0, dueAt=now, lastReviewedAt?, createdAt` | S |
+| `ReviewCard` (`review_cards`) | `id, userId, meaningId` (unique together), `easeFactor=2.5, intervalDays=0, repetitions=0, lapses=0, dueAt=now, lastReviewedAt?, removedAt?, createdAt` | S |
 | `ReviewLog` (`review_logs`) | `id, cardId, userId, grade: ReviewGrade, prevInterval, newInterval, easeFactor, reviewedAt` | S |
 | `QuizAttempt` (`quiz_attempts`) | `id, userId, source: QuizSource, sourceId?, mode: QuizMode, total, correct=0, xpEarned=0, durationMs?, questions: Json` (answer key, never sent to the client), `answers: Json?, createdAt, completedAt?` | S |
 | `UserActivityDay` (`user_activity_days`) | PK `(userId, date @db.Date)`, `xp, reviews, quizzes, newCards, savedWords` | ActivityService only |
@@ -213,10 +213,10 @@ Shared shapes used in the responses below:
 | PATCH | `/word-lists/:id` | `{ title?, description? }` | `WordList` |
 | DELETE | `/word-lists/:id` | — | `{}` (400 for the default list) |
 | GET | `/word-lists/:id/items` | `page, limit, search?` (matches word value or meaning text) | paginated `{ listId, meaningId, wordId, note, addedAt, word: { id, value, dictionaryId, partOfSpeech: PosBrief, pronunciation: PronBrief \| null }, meaning: MeaningBrief }`, `addedAt` desc |
-| POST | `/word-lists/:id/items` | `{ meaningId, note?: ≤256 }` | the item. Idempotent: 201 when created, 200 when it already exists. Calls `record(word_saved)` only on create. |
+| POST | `/word-lists/:id/items` | `{ meaningId, note?: ≤256 }` | the item. Idempotent: 201 when created, 200 when it already exists. Calls `record(word_saved)` only the first time the user saves that meaning. |
 | DELETE | `/word-lists/:id/items/:meaningId` | — | `{}` |
 | GET | `/saved/status` | `meaningIds=1,2,3` (≤100) | `{ items: [{ meaningId, inDefault: boolean, listIds: number[] }] }`, only meanings saved in at least one list |
-| POST | `/saved/toggle` | `{ meaningId }` | `{ meaningId, saved: boolean, listId }`. Toggles the meaning in the default list. Calls `record(word_saved)` when saved. |
+| POST | `/saved/toggle` | `{ meaningId }` | `{ meaningId, saved: boolean, listId }`. Toggles the meaning in the default list. Calls `record(word_saved)` only the first time the user saves that meaning. |
 
 ### Frontend
 
@@ -278,7 +278,7 @@ sm2(card: { easeFactor; intervalDays; repetitions; lapses }, grade: ReviewGrade,
 | POST | `/study/cards/sync` | `{ listId? }` | `{ created }`. Creates cards for every item of that list, or for all of the user's list items. Uses `createMany({ skipDuplicates: true })`. |
 | GET | `/study/queue` | `listId?`, `limit` = 20 (≤50), `newLimit` = 10 | `{ dueCount, newCount, cards: QueueCard[] }` |
 | POST | `/study/cards/:id/review` | `{ grade: 'again'\|'hard'\|'good'\|'easy' }` | `{ card, activity: ActivitySummary }`. Writes a `ReviewLog`. Calls `record(review, 2)`. |
-| DELETE | `/study/cards/:id` | — | `{}` |
+| DELETE | `/study/cards/:id` | — | `{}`. Sets `removedAt`, so the queue does not create the card again. Saving the word again or `POST /study/cards` brings the card back with its progress. |
 | POST | `/study/quiz` | `{ mode: QuizMode, source: QuizSource, sourceId?, dictionaryId?, cefr?: CefrLevel[], count` = 10 (4..20) `}` | `{ attemptId, mode, total, questions: QuizQuestion[] }`. Creates a `QuizAttempt` with the answer key in `questions`. |
 | POST | `/study/quiz/:attemptId/submit` | `{ answers: [{ index, optionId?, text? }], durationMs? }` | `{ attemptId, total, correct, xpEarned, results: [{ index, correct, given, expected: { wordId, word, meaningId, meaning } }], activity: ActivitySummary }`. 409 if already submitted. |
 | GET | `/study/quiz/attempts` | `page, limit` | paginated completed attempts `{ id, mode, source, sourceId, total, correct, xpEarned, durationMs, createdAt, completedAt }` |

@@ -103,11 +103,11 @@ export class StudyService {
         count(*) FILTER (WHERE last_reviewed_at IS NOT NULL AND interval_days >= ${MATURE_INTERVAL_DAYS})::int AS "mature",
         count(*) FILTER (WHERE last_reviewed_at IS NOT NULL AND due_at < ${endOfToday})::int AS "dueToday",
         count(*)::int AS "total"
-      FROM review_cards WHERE user_id = ${userId}`;
+      FROM review_cards WHERE user_id = ${userId} AND removed_at IS NULL`;
     return row ?? { new: 0, learning: 0, mature: 0, dueToday: 0, total: 0 };
   }
 
-  /** Idempotent: `created=false` bo'lsa mavjud karta qaytadi (200). */
+  /** Idempotent: `created=false` bo'lsa mavjud karta qaytadi (200). O'chirilgan karta progressi bilan tiklanadi. */
   async addCard(userId: number, meaningId: number) {
     const meaning = await this.db.meaning.findUnique({
       where: { id: meaningId },
@@ -117,7 +117,12 @@ export class StudyService {
 
     const where = { userId_meaningId: { userId, meaningId } };
     const existing = await this.db.reviewCard.findUnique({ where });
-    if (existing) return { created: false, card: this.cardOut(existing) };
+    if (existing) {
+      const card = existing.removedAt
+        ? await this.db.reviewCard.update({ where, data: { removedAt: null } })
+        : existing;
+      return { created: false, card: this.cardOut(card) };
+    }
 
     try {
       const card = await this.db.reviewCard.create({
@@ -159,8 +164,12 @@ export class StudyService {
     await this.createCardsFromLists(userId, listId);
 
     const scope: Prisma.ReviewCardWhereInput = listId
-      ? { userId, meaning: { listItems: { some: { listId } } } }
-      : { userId };
+      ? {
+          userId,
+          removedAt: null,
+          meaning: { listItems: { some: { listId } } },
+        }
+      : { userId, removedAt: null };
     const dueWhere: Prisma.ReviewCardWhereInput = {
       ...scope,
       lastReviewedAt: { not: null },
@@ -207,7 +216,7 @@ export class StudyService {
     const now = new Date();
     const card = await this.db.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ id: number }[]>`
-        SELECT id FROM review_cards WHERE id = ${cardId} AND user_id = ${userId} FOR UPDATE`;
+        SELECT id FROM review_cards WHERE id = ${cardId} AND user_id = ${userId} AND removed_at IS NULL FOR UPDATE`;
       if (locked.length === 0) throw new NotFoundException('Karta topilmadi');
       const prev = await tx.reviewCard.findUniqueOrThrow({
         where: { id: cardId },
@@ -239,9 +248,11 @@ export class StudyService {
     return successRes({ card: this.cardOut(card), activity });
   }
 
+  /** Qator o'chirilmaydi, aks holda ro'yxatda turgan so'z uchun karta navbatda qayta yaratilardi. */
   async removeCard(userId: number, cardId: number) {
-    const { count } = await this.db.reviewCard.deleteMany({
-      where: { id: cardId, userId },
+    const { count } = await this.db.reviewCard.updateMany({
+      where: { id: cardId, userId, removedAt: null },
+      data: { removedAt: new Date() },
     });
     if (count === 0) throw new NotFoundException('Karta topilmadi');
     return successRes({});

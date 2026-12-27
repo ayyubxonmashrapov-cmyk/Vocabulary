@@ -192,7 +192,7 @@ export class WordListService {
     return paginatedRes(rows.map(toItem), total, query);
   }
 
-  /** Idempotent: yangi element → 201 (+ word_saved faollik), mavjud bo'lsa → 200. */
+  /** Idempotent: yangi element → 201 (+ birinchi marta bo'lsa word_saved faollik), mavjud bo'lsa → 200. */
   async addItem(userId: number, id: number, dto: AddWordListItemDto) {
     await this.getOwnedOrThrow(userId, id);
     const meaning = await this.getMeaningOrThrow(dto.meaningId);
@@ -210,7 +210,7 @@ export class WordListService {
           },
           select: ITEM_SELECT,
         });
-        await this.activity.record(userId, 'word_saved', XP_RULES.WORD_SAVED);
+        await this.onSaved(userId, meaning.id);
         return successRes(toItem(created), 201);
       } catch (e) {
         // Parallel so'rov allaqachon qo'shgan — mavjud elementni qaytaramiz
@@ -296,7 +296,7 @@ export class WordListService {
         await this.db.wordListItem.create({
           data: { ...where, wordId: meaning.wordId },
         });
-        await this.activity.record(userId, 'word_saved', XP_RULES.WORD_SAVED);
+        await this.onSaved(userId, meaning.id);
       } catch (e) {
         if (!isUniqueViolation(e)) throw e;
       }
@@ -305,6 +305,24 @@ export class WordListService {
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /**
+   * Ma'no ro'yxatga yangi qo'shildi: o'chirilgan karta (bo'lsa) tiklanadi, XP va
+   * faollik esa har bir ma'no uchun faqat bir marta beriladi.
+   */
+  private async onSaved(userId: number, meaningId: number) {
+    await this.db.reviewCard.updateMany({
+      where: { userId, meaningId, removedAt: { not: null } },
+      data: { removedAt: null },
+    });
+    const { count } = await this.db.wordSaveReward.createMany({
+      data: [{ userId, meaningId }],
+      skipDuplicates: true,
+    });
+    if (count > 0) {
+      await this.activity.record(userId, 'word_saved', XP_RULES.WORD_SAVED);
+    }
+  }
 
   /** Userning default ro'yxati; yo'q bo'lsa tranzaksiya ichida (advisory lock bilan) yaratadi. */
   async ensureDefaultList(userId: number) {

@@ -289,7 +289,7 @@ export class QuizService {
       }
       case QuizSource.srs: {
         const rows = await this.db.reviewCard.findMany({
-          where: { userId, dueAt: { lte: new Date() } },
+          where: { userId, removedAt: null, dueAt: { lte: new Date() } },
           select: { meaningId: true },
           orderBy: { dueAt: 'asc' },
           take: PERSONAL_POOL_LIMIT,
