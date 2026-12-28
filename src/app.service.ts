@@ -9,7 +9,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { env } from './core/config';
 import { PrismaExceptionFilter } from './common/filter/prisma-exception.filter';
-import { PrismaService } from './core/config/database/prisma.service';
 
 export class App {
   static async Main() {
@@ -52,25 +51,8 @@ export class App {
     const documentFactory = () => SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('docs', app, documentFactory);
 
-    const prisma = app.get(PrismaService);
-
     await app.listen(port, () => {
       console.log(`Server is running on port ${port}`);
-      console.log(
-        prisma.isDatabaseConnected
-          ? 'Database is connected'
-          : 'Database is disconnected',
-      );
-      console.log(
-        prisma.isExistPermissions
-          ? 'Permissions already exist'
-          : 'Permissions created',
-      );
-      console.log(
-        prisma.isExistSuperadmin
-          ? 'Superadmin already exists'
-          : 'Superadmin created',
-      );
       console.log(`Swagger docs: http://localhost:${port}/docs`);
     });
   }

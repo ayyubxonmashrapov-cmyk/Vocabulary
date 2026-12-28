@@ -21,28 +21,6 @@ export class PrismaService
 {
   private readonly logger = new Logger(PrismaService.name);
 
-  private _isExistPermissions = false;
-  private _createdPermissionsCount = 0;
-  private _isExistSuperadmin = false;
-  private _isDatabaseConnected = false;
-
-  get isExistPermissions(): boolean {
-    return this._isExistPermissions;
-  }
-
-  /** Oxirgi startupda yangi yaratilgan permissionlar soni */
-  get createdPermissionsCount(): number {
-    return this._createdPermissionsCount;
-  }
-
-  get isExistSuperadmin(): boolean {
-    return this._isExistSuperadmin;
-  }
-
-  get isDatabaseConnected(): boolean {
-    return this._isDatabaseConnected;
-  }
-
   constructor() {
     // DATABASE_URL mavjudligi startupda env validatsiyasida tekshiriladi
     super({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
@@ -50,14 +28,11 @@ export class PrismaService
 
   async onModuleInit(): Promise<void> {
     await this.$connect();
-    this._isDatabaseConnected = true;
+    this.logger.log('Database is connected');
     try {
       const role = await this.ensureSuperadminRole();
       const { createdCount, ids } = await seedPermissions(this);
       const assignedCount = await assignPermissionsToRole(this, role.id, ids);
-      // true — barcha tizim permissionlari oldindan mavjud edi (hech biri yaratilmadi)
-      this._isExistPermissions = createdCount === 0;
-      this._createdPermissionsCount = createdCount;
       this.logger.log(
         createdCount === 0
           ? `Permissions already exist (${ids.length})`
@@ -72,8 +47,9 @@ export class PrismaService
       const superadmin = await this.user.findFirst({
         where: { roles: { some: { role: { title: Roles.SUPERADMIN } } } },
       });
-      this._isExistSuperadmin = Boolean(superadmin);
-      if (!superadmin) {
+      if (superadmin) {
+        this.logger.log('Superadmin already exists');
+      } else {
         await this.createSuperadminUser(role.id);
       }
     } catch (error) {
@@ -87,7 +63,6 @@ export class PrismaService
 
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
-    this._isDatabaseConnected = false;
     this.logger.log('Database is disconnected');
   }
 
