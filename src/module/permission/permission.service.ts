@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,10 @@ import { PrismaService } from '../../core/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { successRes } from '../../common/helper/success-response';
 import { getPagination, paginatedRes } from '../../common/helper/pagination';
+import {
+  isSystemPermission,
+  permissionKey,
+} from '../../common/helper/permissions';
 import { CreatePermissionDto } from './dto/create-permission.dto';
 import { UpdatePermissionDto } from './dto/update-permission.dto';
 import { QueryPermissionDto } from './dto/query-permission.dto';
@@ -51,6 +56,11 @@ export class PermissionService {
     const resource = dto.resource ?? current.resource;
     const action = dto.action ?? current.action;
     if (resource !== current.resource || action !== current.action) {
+      if (isSystemPermission(current.resource, current.action)) {
+        throw new ForbiddenException(
+          `'${permissionKey(current.resource, current.action)}' tizim ruxsati, uning resource/action qiymatini o'zgartirib bo'lmaydi (faqat description)`,
+        );
+      }
       await this.ensurePairFree(resource, action, id);
     }
     const permission = await this.db.permission.update({
@@ -61,8 +71,12 @@ export class PermissionService {
   }
 
   async remove(id: number) {
-    await this.getOrThrow(id);
-    // role_permissions va user_permissions onDelete: Cascade orqali o'chadi
+    const current = await this.getOrThrow(id);
+    if (isSystemPermission(current.resource, current.action)) {
+      throw new ForbiddenException(
+        `'${permissionKey(current.resource, current.action)}' tizim ruxsati, uni o'chirib bo'lmaydi`,
+      );
+    }
     await this.db.permission.delete({ where: { id } });
     return successRes({});
   }
@@ -75,17 +89,16 @@ export class PermissionService {
     return permission;
   }
 
-  // sxemada unique yo'q, lekin resource + action takrorlanmasligi kerak
   private async ensurePairFree(
     resource: string,
     action: string,
     exceptId?: number,
   ) {
-    const exists = await this.db.permission.findFirst({
-      where: { resource, action, ...(exceptId && { NOT: { id: exceptId } }) },
+    const exists = await this.db.permission.findUnique({
+      where: { resource_action: { resource, action } },
       select: { id: true },
     });
-    if (exists) {
+    if (exists && exists.id !== exceptId) {
       throw new ConflictException(
         `'${resource}:${action}' ruxsati allaqachon mavjud`,
       );

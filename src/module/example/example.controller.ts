@@ -36,8 +36,8 @@ import { QueryExampleDto } from './dto/query-example.dto';
 export class ExampleController {
   constructor(private readonly exampleService: ExampleService) {}
 
-  @ApiOperation({ summary: "Misol yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Misol yaratildi" })
+  @ApiOperation({ summary: 'Misol yaratish (permission kerak)' })
+  @ApiCreatedResponse({ description: 'Misol yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Bog'langan yozuv topilmadi" })
   @RequirePermission(PERMISSIONS.EXAMPLES.CREATE)
@@ -47,7 +47,9 @@ export class ExampleController {
   }
 
   @ApiOperation({ summary: "Misol ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryExampleDto) {
@@ -56,14 +58,14 @@ export class ExampleController {
 
   @ApiOperation({ summary: "Misolni id bo'yicha olish" })
   @ApiOkResponse({ description: "Misol ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Misol topilmadi" })
+  @ApiNotFoundResponse({ description: 'Misol topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.exampleService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Misolni tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Misol yangilandi" })
+  @ApiOperation({ summary: 'Misolni tahrirlash (permission kerak)' })
+  @ApiOkResponse({ description: 'Misol yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Misol yoki bog'langan yozuv topilmadi" })
   @RequirePermission(PERMISSIONS.EXAMPLES.UPDATE)
@@ -74,7 +76,7 @@ export class ExampleController {
 
   @ApiOperation({ summary: "Misolni o'chirish (permission kerak)" })
   @ApiOkResponse({ description: "Misol o'chirildi" })
-  @ApiNotFoundResponse({ description: "Misol topilmadi" })
+  @ApiNotFoundResponse({ description: 'Misol topilmadi' })
   @RequirePermission(PERMISSIONS.EXAMPLES.DELETE)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {

@@ -7,7 +7,7 @@ export class CreateMeaningPropertyDto {
   @Min(1)
   meaningId!: number;
 
-  @ApiProperty({ type: Number, example: 1, description: "Xususiyat id si" })
+  @ApiProperty({ type: Number, example: 1, description: 'Xususiyat id si' })
   @IsInt()
   @Min(1)
   propertyId!: number;

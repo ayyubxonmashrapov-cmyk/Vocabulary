@@ -36,8 +36,8 @@ import { QueryPropertyDto } from './dto/query-property.dto';
 export class PropertyController {
   constructor(private readonly propertyService: PropertyService) {}
 
-  @ApiOperation({ summary: "Xususiyat yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Xususiyat yaratildi" })
+  @ApiOperation({ summary: 'Xususiyat yaratish (permission kerak)' })
+  @ApiCreatedResponse({ description: 'Xususiyat yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Bog'langan yozuv topilmadi" })
   @RequirePermission(PERMISSIONS.PROPERTIES.CREATE)
@@ -46,8 +46,14 @@ export class PropertyController {
     return this.propertyService.create(dto);
   }
 
-  @ApiOperation({ summary: "Xususiyat ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "Xususiyat ro'yxati (pagination, qidiruv, filter)",
+    description:
+      "Filterlar birgalikda ishlaydi: categoryId, languageId (kategoriya tili bo'yicha), search (value bo'yicha)",
+  })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryPropertyDto) {
@@ -56,25 +62,30 @@ export class PropertyController {
 
   @ApiOperation({ summary: "Xususiyatni id bo'yicha olish" })
   @ApiOkResponse({ description: "Xususiyat ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Xususiyat topilmadi" })
+  @ApiNotFoundResponse({ description: 'Xususiyat topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.propertyService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Xususiyatni tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Xususiyat yangilandi" })
+  @ApiOperation({ summary: 'Xususiyatni tahrirlash (permission kerak)' })
+  @ApiOkResponse({ description: 'Xususiyat yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiNotFoundResponse({ description: "Xususiyat yoki bog'langan yozuv topilmadi" })
+  @ApiNotFoundResponse({
+    description: "Xususiyat yoki bog'langan yozuv topilmadi",
+  })
   @RequirePermission(PERMISSIONS.PROPERTIES.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePropertyDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePropertyDto,
+  ) {
     return this.propertyService.update(id, dto);
   }
 
   @ApiOperation({ summary: "Xususiyatni o'chirish (permission kerak)" })
   @ApiOkResponse({ description: "Xususiyat o'chirildi" })
-  @ApiNotFoundResponse({ description: "Xususiyat topilmadi" })
+  @ApiNotFoundResponse({ description: 'Xususiyat topilmadi' })
   @RequirePermission(PERMISSIONS.PROPERTIES.DELETE)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {

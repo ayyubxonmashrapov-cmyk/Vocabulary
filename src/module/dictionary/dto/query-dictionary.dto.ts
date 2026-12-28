@@ -4,7 +4,6 @@ import { IsBoolean, IsInt, IsOptional, Min } from 'class-validator';
 import { SearchPaginationDto } from '../../../common/dto/pagination.dto';
 import { ToBoolean } from '../../../common/helper/transform';
 
-// search: title bo'yicha
 export class QueryDictionaryDto extends SearchPaginationDto {
   @ApiPropertyOptional({ type: Number, example: 2 })
   @IsOptional()

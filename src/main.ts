@@ -1,4 +1,3 @@
-import { App } from "./app.service";
+import { App } from './app.service';
 
-App.Main();
-
+void App.Main();

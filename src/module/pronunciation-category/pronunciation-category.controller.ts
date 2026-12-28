@@ -35,21 +35,31 @@ import { QueryPronunciationCategoryDto } from './dto/query-pronunciation-categor
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
 @Controller('pronunciation-categories')
 export class PronunciationCategoryController {
-  constructor(private readonly pronunciationCategoryService: PronunciationCategoryService) {}
+  constructor(
+    private readonly pronunciationCategoryService: PronunciationCategoryService,
+  ) {}
 
-  @ApiOperation({ summary: "Talaffuz kategoriyasi yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Talaffuz kategoriyasi yaratildi" })
+  @ApiOperation({
+    summary: 'Talaffuz kategoriyasi yaratish (permission kerak)',
+  })
+  @ApiCreatedResponse({ description: 'Talaffuz kategoriyasi yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Talaffuz kategoriyasi allaqachon mavjud" })
+  @ApiConflictResponse({
+    description: 'Talaffuz kategoriyasi allaqachon mavjud',
+  })
   @RequirePermission(PERMISSIONS.PRONUNCIATION_CATEGORIES.CREATE)
   @Post()
   create(@Body() dto: CreatePronunciationCategoryDto) {
     return this.pronunciationCategoryService.create(dto);
   }
 
-  @ApiOperation({ summary: "Talaffuz kategoriyasi ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "Talaffuz kategoriyasi ro'yxati (pagination, qidiruv, filter)",
+  })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryPronunciationCategoryDto) {
@@ -58,26 +68,37 @@ export class PronunciationCategoryController {
 
   @ApiOperation({ summary: "Talaffuz kategoriyasini id bo'yicha olish" })
   @ApiOkResponse({ description: "Talaffuz kategoriyasi ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Talaffuz kategoriyasi topilmadi" })
+  @ApiNotFoundResponse({ description: 'Talaffuz kategoriyasi topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.pronunciationCategoryService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Talaffuz kategoriyasini tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Talaffuz kategoriyasi yangilandi" })
+  @ApiOperation({
+    summary: 'Talaffuz kategoriyasini tahrirlash (permission kerak)',
+  })
+  @ApiOkResponse({ description: 'Talaffuz kategoriyasi yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiNotFoundResponse({ description: "Talaffuz kategoriyasi yoki bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Talaffuz kategoriyasi allaqachon mavjud" })
+  @ApiNotFoundResponse({
+    description: "Talaffuz kategoriyasi yoki bog'langan yozuv topilmadi",
+  })
+  @ApiConflictResponse({
+    description: 'Talaffuz kategoriyasi allaqachon mavjud',
+  })
   @RequirePermission(PERMISSIONS.PRONUNCIATION_CATEGORIES.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePronunciationCategoryDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePronunciationCategoryDto,
+  ) {
     return this.pronunciationCategoryService.update(id, dto);
   }
 
-  @ApiOperation({ summary: "Talaffuz kategoriyasini o'chirish (permission kerak)" })
+  @ApiOperation({
+    summary: "Talaffuz kategoriyasini o'chirish (permission kerak)",
+  })
   @ApiOkResponse({ description: "Talaffuz kategoriyasi o'chirildi" })
-  @ApiNotFoundResponse({ description: "Talaffuz kategoriyasi topilmadi" })
+  @ApiNotFoundResponse({ description: 'Talaffuz kategoriyasi topilmadi' })
   @ApiConflictResponse({ description: "Unga bog'langan yozuvlar mavjud" })
   @RequirePermission(PERMISSIONS.PRONUNCIATION_CATEGORIES.DELETE)
   @Delete(':id')

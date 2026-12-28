@@ -15,7 +15,8 @@ export class CreatePermissionDto {
   @IsNotEmpty()
   @MaxLength(32)
   @Matches(/^[a-z0-9_-]+$/, {
-    message: "resource faqat kichik harf, raqam, '_' va '-' dan iborat bo'lishi kerak",
+    message:
+      "resource faqat kichik harf, raqam, '_' va '-' dan iborat bo'lishi kerak",
   })
   resource!: string;
 
@@ -25,7 +26,8 @@ export class CreatePermissionDto {
   @IsNotEmpty()
   @MaxLength(32)
   @Matches(/^[a-z0-9_-]+$/, {
-    message: "action faqat kichik harf, raqam, '_' va '-' dan iborat bo'lishi kerak",
+    message:
+      "action faqat kichik harf, raqam, '_' va '-' dan iborat bo'lishi kerak",
   })
   action!: string;
 

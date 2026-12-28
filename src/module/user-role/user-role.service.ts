@@ -6,10 +6,14 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../core/config';
 import { Prisma } from '../../../generated/prisma/client';
-import { Roles } from '../../common/enum';
 import { successRes } from '../../common/helper/success-response';
 import { getPagination, paginatedRes } from '../../common/helper/pagination';
 import { ensureExists } from '../../common/helper/ensure-exists';
+import {
+  assertCanGrantRoles,
+  isSuperadminUser,
+} from '../../common/helper/effective-permissions';
+import { IPayload } from '../../common/interface/IPayload.interface';
 import { CreateUserRoleDto } from './dto/create-user-role.dto';
 import { QueryUserRoleDto } from './dto/query-user-role.dto';
 
@@ -24,9 +28,9 @@ const INCLUDE = {
 export class UserRoleService {
   constructor(private readonly db: PrismaService) {}
 
-  async create(dto: CreateUserRoleDto, actorRoles: string[]) {
+  async create(dto: CreateUserRoleDto, actor: IPayload) {
     await this.validateRelations(dto.userId, dto.roleId);
-    await this.guardSuperadminRole(dto.roleId, actorRoles);
+    await this.guardChange(dto.userId, dto.roleId, actor, true);
     const exists = await this.db.userRole.findUnique({
       where: { userId_roleId: { userId: dto.userId, roleId: dto.roleId } },
     });
@@ -65,28 +69,42 @@ export class UserRoleService {
     return successRes(item);
   }
 
-  async remove(userId: number, roleId: number, actorRoles: string[]) {
+  async remove(userId: number, roleId: number, actor: IPayload) {
     await this.getOrThrow(userId, roleId);
-    await this.guardSuperadminRole(roleId, actorRoles);
+    await this.guardChange(userId, roleId, actor, false);
     await this.db.userRole.delete({
       where: { userId_roleId: { userId, roleId } },
     });
     return successRes({});
   }
 
-  // superadmin rolini faqat superadmin bera / olib tashlay oladi
-  private async guardSuperadminRole(roleId: number, actorRoles: string[]) {
-    if (actorRoles.includes(Roles.SUPERADMIN)) {
+  /**
+   * Superadmin (DB bo'yicha) bo'lmagan foydalanuvchi:
+   * - o'z rollarini o'zgartira olmaydi;
+   * - superadmin foydalanuvchining rollarini o'zgartira olmaydi;
+   * - rol berishda (`grants`): superadmin rolini va o'zida bo'lmagan ruxsatli
+   *   rolni bera olmaydi.
+   */
+  private async guardChange(
+    userId: number,
+    roleId: number,
+    actor: IPayload,
+    grants: boolean,
+  ) {
+    const actorId = Number(actor.sub);
+    if (await isSuperadminUser(this.db, actorId)) {
       return;
     }
-    const role = await this.db.role.findUnique({
-      where: { id: roleId },
-      select: { title: true },
-    });
-    if (role?.title === Roles.SUPERADMIN) {
+    if (userId === actorId) {
+      throw new ForbiddenException("O'z rollaringizni o'zgartira olmaysiz");
+    }
+    if (await isSuperadminUser(this.db, userId)) {
       throw new ForbiddenException(
-        'superadmin rolini faqat superadmin bera yoki olib tashlay oladi',
+        "Superadmin foydalanuvchining rollarini o'zgartirib bo'lmaydi",
       );
+    }
+    if (grants) {
+      await assertCanGrantRoles(this.db, actorId, [roleId]);
     }
   }
 

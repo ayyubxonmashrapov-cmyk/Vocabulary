@@ -11,7 +11,10 @@ import { getPagination, paginatedRes } from '../../common/helper/pagination';
 import { CreatePosPropertyCategoryDto } from './dto/create-pos-property-category.dto';
 import { QueryPosPropertyCategoryDto } from './dto/query-pos-property-category.dto';
 
-const INCLUDE = { partOfSpeech: true, propertyCategory: true } satisfies Prisma.PartOfSpeechPropertyCategoryInclude;
+const INCLUDE = {
+  partOfSpeech: true,
+  propertyCategory: true,
+} satisfies Prisma.PartOfSpeechPropertyCategoryInclude;
 
 @Injectable()
 export class PosPropertyCategoryService {
@@ -20,12 +23,20 @@ export class PosPropertyCategoryService {
   async create(dto: CreatePosPropertyCategoryDto) {
     await this.validateRelations(dto.partOfSpeechId, dto.propertyCategoryId);
     const exists = await this.db.partOfSpeechPropertyCategory.findUnique({
-      where: { partOfSpeechId_propertyCategoryId: { partOfSpeechId: dto.partOfSpeechId, propertyCategoryId: dto.propertyCategoryId } },
+      where: {
+        partOfSpeechId_propertyCategoryId: {
+          partOfSpeechId: dto.partOfSpeechId,
+          propertyCategoryId: dto.propertyCategoryId,
+        },
+      },
     });
     if (exists) {
       throw new ConflictException("Bu bog'lanish allaqachon mavjud");
     }
-    const item = await this.db.partOfSpeechPropertyCategory.create({ data: dto, include: INCLUDE });
+    const item = await this.db.partOfSpeechPropertyCategory.create({
+      data: dto,
+      include: INCLUDE,
+    });
     return successRes(item, 201);
   }
 
@@ -48,7 +59,12 @@ export class PosPropertyCategoryService {
 
   async findOne(partOfSpeechId: number, propertyCategoryId: number) {
     const item = await this.db.partOfSpeechPropertyCategory.findUnique({
-      where: { partOfSpeechId_propertyCategoryId: { partOfSpeechId, propertyCategoryId } },
+      where: {
+        partOfSpeechId_propertyCategoryId: {
+          partOfSpeechId,
+          propertyCategoryId,
+        },
+      },
       include: INCLUDE,
     });
     if (!item) {
@@ -59,13 +75,25 @@ export class PosPropertyCategoryService {
 
   async remove(partOfSpeechId: number, propertyCategoryId: number) {
     await this.getOrThrow(partOfSpeechId, propertyCategoryId);
-    await this.db.partOfSpeechPropertyCategory.delete({ where: { partOfSpeechId_propertyCategoryId: { partOfSpeechId, propertyCategoryId } } });
+    await this.db.partOfSpeechPropertyCategory.delete({
+      where: {
+        partOfSpeechId_propertyCategoryId: {
+          partOfSpeechId,
+          propertyCategoryId,
+        },
+      },
+    });
     return successRes({});
   }
 
   private async getOrThrow(partOfSpeechId: number, propertyCategoryId: number) {
     const item = await this.db.partOfSpeechPropertyCategory.findUnique({
-      where: { partOfSpeechId_propertyCategoryId: { partOfSpeechId, propertyCategoryId } },
+      where: {
+        partOfSpeechId_propertyCategoryId: {
+          partOfSpeechId,
+          propertyCategoryId,
+        },
+      },
     });
     if (!item) {
       throw new NotFoundException("So'z turkumi kategoriyasi topilmadi");
@@ -73,8 +101,10 @@ export class PosPropertyCategoryService {
     return item;
   }
 
-  // ikkala yozuv mavjud va bir tilga tegishli bo'lishi kerak
-  private async validateRelations(partOfSpeechId: number, propertyCategoryId: number) {
+  private async validateRelations(
+    partOfSpeechId: number,
+    propertyCategoryId: number,
+  ) {
     const [partOfSpeech, category] = await Promise.all([
       this.db.partOfSpeech.findUnique({
         where: { id: partOfSpeechId },
@@ -86,10 +116,14 @@ export class PosPropertyCategoryService {
       }),
     ]);
     if (!partOfSpeech) {
-      throw new NotFoundException(`So'z turkumi topilmadi (partOfSpeechId=${partOfSpeechId})`);
+      throw new NotFoundException(
+        `So'z turkumi topilmadi (partOfSpeechId=${partOfSpeechId})`,
+      );
     }
     if (!category) {
-      throw new NotFoundException(`Xususiyat kategoriyasi topilmadi (propertyCategoryId=${propertyCategoryId})`);
+      throw new NotFoundException(
+        `Xususiyat kategoriyasi topilmadi (propertyCategoryId=${propertyCategoryId})`,
+      );
     }
     if (partOfSpeech.languageId !== category.languageId) {
       throw new BadRequestException(

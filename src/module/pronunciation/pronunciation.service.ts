@@ -82,7 +82,6 @@ export class PronunciationService {
     return pronunciation;
   }
 
-  // so'z va kategoriya mavjud va bir tilga tegishli bo'lishi kerak
   private async validateRelations(wordId: number, categoryId: number) {
     const [word, category] = await Promise.all([
       this.db.word.findUnique({

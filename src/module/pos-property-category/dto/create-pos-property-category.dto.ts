@@ -7,7 +7,11 @@ export class CreatePosPropertyCategoryDto {
   @Min(1)
   partOfSpeechId!: number;
 
-  @ApiProperty({ type: Number, example: 1, description: "Xususiyat kategoriyasi id si" })
+  @ApiProperty({
+    type: Number,
+    example: 1,
+    description: 'Xususiyat kategoriyasi id si',
+  })
   @IsInt()
   @Min(1)
   propertyCategoryId!: number;

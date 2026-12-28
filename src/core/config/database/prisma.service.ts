@@ -6,17 +6,13 @@ import {
 } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../../../generated/prisma/client';
-import { Gender } from '../../../common/enum';
+import { Gender, Roles } from '../../../common/enum';
 import {
   assignPermissionsToRole,
   seedPermissions,
 } from '../../../common/helper/seed-permissions';
 import { Crypt } from '../../../infrastructure/lib/Crypt';
 import { env } from '../index';
-import { retry } from 'rxjs';
-
-
-const SUPERADMIN_ROLE = 'superadmin';
 
 @Injectable()
 export class PrismaService
@@ -25,9 +21,8 @@ export class PrismaService
 {
   private readonly logger = new Logger(PrismaService.name);
 
-  // Startup natijalari: app.service.ts dagi listen callback da chiqariladi.
-  // Tashqaridan faqat o'qiladi (getter), ichkarida onModuleInit da yoziladi.
   private _isExistPermissions = false;
+  private _createdPermissionsCount = 0;
   private _isExistSuperadmin = false;
   private _isDatabaseConnected = false;
 
@@ -35,36 +30,47 @@ export class PrismaService
     return this._isExistPermissions;
   }
 
+  /** Oxirgi startupda yangi yaratilgan permissionlar soni */
+  get createdPermissionsCount(): number {
+    return this._createdPermissionsCount;
+  }
+
   get isExistSuperadmin(): boolean {
     return this._isExistSuperadmin;
   }
 
-  get isDatabaseConnected(): boolean{
+  get isDatabaseConnected(): boolean {
     return this._isDatabaseConnected;
   }
 
   constructor() {
-    const connectionString = env.DATABASE_URL;
-    if (!connectionString) {
-      throw new Error('DATABASE_URL is not set');
-    }
-
-    super({ adapter: new PrismaPg({ connectionString }) });
+    // DATABASE_URL mavjudligi startupda env validatsiyasida tekshiriladi
+    super({ adapter: new PrismaPg({ connectionString: env.DATABASE_URL }) });
   }
 
   async onModuleInit(): Promise<void> {
     await this.$connect();
     this._isDatabaseConnected = true;
-    // Seed xatosi app ni to'xtatadi (avvalgi xatti-harakat saqlangan):
-    // superadmin/permissionlarsiz app noto'g'ri holatda ishlab ketmasin.
     try {
       const role = await this.ensureSuperadminRole();
       const { createdCount, ids } = await seedPermissions(this);
-      await assignPermissionsToRole(this, role.id, ids);
+      const assignedCount = await assignPermissionsToRole(this, role.id, ids);
+      // true — barcha tizim permissionlari oldindan mavjud edi (hech biri yaratilmadi)
       this._isExistPermissions = createdCount === 0;
+      this._createdPermissionsCount = createdCount;
+      this.logger.log(
+        createdCount === 0
+          ? `Permissions already exist (${ids.length})`
+          : `Permissions created: ${createdCount} new, ${ids.length} total`,
+      );
+      if (assignedCount > 0) {
+        this.logger.log(
+          `${assignedCount} permission(s) assigned to ${Roles.SUPERADMIN} role`,
+        );
+      }
 
       const superadmin = await this.user.findFirst({
-        where: { roles: { some: { role: { title: SUPERADMIN_ROLE } } } },
+        where: { roles: { some: { role: { title: Roles.SUPERADMIN } } } },
       });
       this._isExistSuperadmin = Boolean(superadmin);
       if (!superadmin) {
@@ -82,38 +88,54 @@ export class PrismaService
   async onModuleDestroy(): Promise<void> {
     await this.$disconnect();
     this._isDatabaseConnected = false;
-    this.logger.log('Database is disconnected')
+    this.logger.log('Database is disconnected');
   }
 
   private async ensureSuperadminRole() {
     const role = await this.role.findUnique({
-      where: { title: SUPERADMIN_ROLE },
+      where: { title: Roles.SUPERADMIN },
     });
     if (role) {
       return role;
     }
     return this.role.create({
-      data: { title: SUPERADMIN_ROLE, description: 'Full access' },
+      data: { title: Roles.SUPERADMIN, description: 'Full access' },
     });
   }
 
+  /**
+   * Superadmin hali yo'q bo'lgandagina chaqiriladi.
+   * Mavjud akkauntga username mos kelgani uchun superadmin roli BERILMAYDI —
+   * aks holda shu username bilan ro'yxatdan o'tgan har kim superadmin bo'lib qoladi.
+   */
   private async createSuperadminUser(roleId: number): Promise<void> {
-    // Shu username bilan user bor, lekin superadmin roli yo'q: rolni biriktiramiz.
-    // Bu holat ham "Superadmin created" hisoblanadi (isExistSuperadmin = false),
-    // chunki shu startgacha superadmin rolli user yo'q edi.
-    const existing = await this.user.findUnique({
-      where: { username: env.SUPERADMIN.USERNAME },
-    });
-    if (existing) {
-      await this.userRole.create({ data: { userId: existing.id, roleId } });
+    const { USERNAME, PASSWORD } = env.SUPERADMIN;
+    if (!PASSWORD) {
+      this.logger.warn(
+        `SUPERADMIN_PASSWORD is not set: superadmin user "${USERNAME}" was NOT created. ` +
+          'Set SUPERADMIN_PASSWORD and restart to seed the superadmin.',
+      );
       return;
     }
 
-    const password = await Crypt.hashData(env.SUPERADMIN.PASSWORD);
+    const existing = await this.user.findUnique({
+      where: { username: USERNAME },
+      select: { id: true },
+    });
+    if (existing) {
+      this.logger.error(
+        `Username "${USERNAME}" is already taken by a non-superadmin account (id=${existing.id}); ` +
+          `${Roles.SUPERADMIN} role was NOT granted. ` +
+          'Set a different SUPERADMIN_USERNAME or assign the role manually.',
+      );
+      return;
+    }
+
+    const password = await Crypt.hashData(PASSWORD);
 
     await this.user.create({
       data: {
-        username: env.SUPERADMIN.USERNAME,
+        username: USERNAME,
         firstName: env.SUPERADMIN.FIRST_NAME,
         lastName: env.SUPERADMIN.LAST_NAME,
         phoneNumber: env.SUPERADMIN.PHONE,
@@ -123,5 +145,6 @@ export class PrismaService
         roles: { create: { roleId } },
       },
     });
+    this.logger.log(`Superadmin user "${USERNAME}" created`);
   }
 }

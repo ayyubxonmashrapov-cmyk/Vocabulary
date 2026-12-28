@@ -24,11 +24,12 @@ import { PermissionGuard } from '../../common/guard/permission.guard';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { CurrentUser } from '../../common/decorator/current-user.decorator';
+import type { IPayload } from '../../common/interface/IPayload.interface';
 import { RolePermissionService } from './role-permission.service';
 import { CreateRolePermissionDto } from './dto/create-role-permission.dto';
 import { QueryRolePermissionDto } from './dto/query-role-permission.dto';
 
-// Bog'lovchi (linker) jadval: kalit roleId + permissionId juftligi
 @ApiTags('Role permissions')
 @ApiAuth()
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
@@ -43,12 +44,19 @@ export class RolePermissionController {
   @ApiConflictResponse({ description: "Bu bog'lanish allaqachon mavjud" })
   @RequirePermission(PERMISSIONS.ROLE_PERMISSIONS.CREATE)
   @Post()
-  create(@Body() dto: CreateRolePermissionDto) {
-    return this.rolePermissionService.create(dto);
+  create(
+    @Body() dto: CreateRolePermissionDto,
+    @CurrentUser() currentUser: IPayload,
+  ) {
+    return this.rolePermissionService.create(dto, currentUser);
   }
 
-  @ApiOperation({ summary: "Rol ruxsati ro'yxati (roleId / permissionId bo'yicha filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "Rol ruxsati ro'yxati (roleId / permissionId bo'yicha filter)",
+  })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryRolePermissionDto) {
@@ -74,7 +82,8 @@ export class RolePermissionController {
   remove(
     @Param('roleId', ParseIntPipe) roleId: number,
     @Param('permissionId', ParseIntPipe) permissionId: number,
+    @CurrentUser() currentUser: IPayload,
   ) {
-    return this.rolePermissionService.remove(roleId, permissionId);
+    return this.rolePermissionService.remove(roleId, permissionId, currentUser);
   }
 }

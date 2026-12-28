@@ -25,20 +25,29 @@ export class CreateMeaningDto {
   @MaxLength(128)
   shortValue?: string;
 
-  @ApiProperty({ type: String, example: "Bosma yoki yozma sahifalardan iborat asar" })
+  @ApiProperty({
+    type: String,
+    example: 'Bosma yoki yozma sahifalardan iborat asar',
+  })
   @Trim()
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)
   value!: string;
 
-  @ApiPropertyOptional({ type: String, example: 'bosma yoki yozma sahifalardan iborat asar' })
+  @ApiPropertyOptional({
+    type: String,
+    example: 'bosma yoki yozma sahifalardan iborat asar',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   normalizedValue?: string;
 
-  @ApiPropertyOptional({ type: String, example: "Ko'pincha ko'plikda ishlatiladi" })
+  @ApiPropertyOptional({
+    type: String,
+    example: "Ko'pincha ko'plikda ishlatiladi",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(5000)

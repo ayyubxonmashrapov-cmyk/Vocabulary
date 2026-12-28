@@ -2,12 +2,12 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, Min } from 'class-validator';
 
 export class CreateUserRoleDto {
-  @ApiProperty({ type: Number, example: 1, description: "Foydalanuvchi id si" })
+  @ApiProperty({ type: Number, example: 1, description: 'Foydalanuvchi id si' })
   @IsInt()
   @Min(1)
   userId!: number;
 
-  @ApiProperty({ type: Number, example: 1, description: "Rol id si" })
+  @ApiProperty({ type: Number, example: 1, description: 'Rol id si' })
   @IsInt()
   @Min(1)
   roleId!: number;

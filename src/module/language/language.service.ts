@@ -58,7 +58,6 @@ export class LanguageService {
 
   async remove(id: number) {
     await this.getOrThrow(id);
-    // dictionaries.source/target_language_id da onDelete: Cascade yo'q
     const dictionaries = await this.db.dictionary.count({
       where: { OR: [{ sourceLanguageId: id }, { targetLanguageId: id }] },
     });
@@ -67,7 +66,6 @@ export class LanguageService {
         `Tilni o'chirib bo'lmaydi: unga ${dictionaries} ta lug'at bog'langan`,
       );
     }
-    // parts_of_speech, property_categories, pronunciation_categories Cascade orqali o'chadi
     await this.db.language.delete({ where: { id } });
     return successRes({});
   }
@@ -90,7 +88,7 @@ export class LanguageService {
       if (!value) continue;
       const exists = await this.db.language.findFirst({
         where: {
-          [field]: value,
+          [field]: { equals: value, mode: 'insensitive' },
           ...(exceptId && { NOT: { id: exceptId } }),
         },
         select: { id: true },

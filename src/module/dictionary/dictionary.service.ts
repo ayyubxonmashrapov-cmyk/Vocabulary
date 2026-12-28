@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../core/config';
 import { Prisma } from '../../../generated/prisma/client';
 import { successRes } from '../../common/helper/success-response';
@@ -20,11 +24,13 @@ export class DictionaryService {
     return successRes(dictionary, 201);
   }
 
-  async findAll(query: QueryDictionaryDto) {
+  /** `guest` — tizimga kirmagan: faqat faol lug'atlar */
+  async findAll(query: QueryDictionaryDto, guest = false) {
     const where: Prisma.DictionaryWhereInput = {
       sourceLanguageId: query.sourceLanguageId,
       targetLanguageId: query.targetLanguageId,
       isActive: query.isActive,
+      ...(guest && { AND: { isActive: true } }),
       ...(query.search && {
         title: { contains: query.search, mode: 'insensitive' },
       }),
@@ -44,9 +50,9 @@ export class DictionaryService {
     return paginatedRes(items, total, query);
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, guest = false) {
     const dictionary = await this.db.dictionary.findUnique({
-      where: { id },
+      where: { id, ...(guest && { isActive: true }) },
       include: {
         sourceLanguage: LANGUAGE_SELECT,
         targetLanguage: LANGUAGE_SELECT,
@@ -59,8 +65,20 @@ export class DictionaryService {
   }
 
   async update(id: number, dto: UpdateDictionaryDto) {
-    await this.getOrThrow(id);
+    const current = await this.getOrThrow(id);
     await this.ensureLanguages(dto.sourceLanguageId, dto.targetLanguageId);
+    if (
+      dto.sourceLanguageId !== undefined &&
+      dto.sourceLanguageId !== current.sourceLanguageId
+    ) {
+      // So'zlarning so'z turkumi va talaffuz kategoriyalari manba tilga bog'langan
+      const words = await this.db.word.count({ where: { dictionaryId: id } });
+      if (words > 0) {
+        throw new BadRequestException(
+          `Lug'atda ${words} ta so'z mavjud, shuning uchun manba tilini o'zgartirib bo'lmaydi. Avval so'zlarni o'chiring yoki boshqa lug'atga ko'chiring`,
+        );
+      }
+    }
     const dictionary = await this.db.dictionary.update({
       where: { id },
       data: dto,
@@ -70,7 +88,6 @@ export class DictionaryService {
 
   async remove(id: number) {
     await this.getOrThrow(id);
-    // words (va ularning meanings, examples, pronunciations) Cascade orqali o'chadi
     await this.db.dictionary.delete({ where: { id } });
     return successRes({});
   }

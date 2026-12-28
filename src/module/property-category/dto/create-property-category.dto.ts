@@ -28,7 +28,8 @@ export class CreatePropertyCategoryDto {
     type: Boolean,
     example: true,
     default: false,
-    description: "true bo'lsa, bitta ma'noga shu kategoriyadan faqat bitta xususiyat biriktiriladi",
+    description:
+      "true bo'lsa, bitta ma'noga shu kategoriyadan faqat bitta xususiyat biriktiriladi",
   })
   @IsOptional()
   @IsBoolean()

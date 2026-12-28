@@ -11,7 +11,11 @@ import {
 import { Trim } from '../../../common/helper/transform';
 
 export class CreatePropertyDto {
-  @ApiProperty({ type: Number, example: 1, description: 'Xususiyat kategoriyasi id si' })
+  @ApiProperty({
+    type: Number,
+    example: 1,
+    description: 'Xususiyat kategoriyasi id si',
+  })
   @IsInt()
   @Min(1)
   categoryId!: number;

@@ -25,6 +25,7 @@ import { PermissionGuard } from '../../common/guard/permission.guard';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { Public } from '../../common/decorator/public.decorator';
 import { PartOfSpeechService } from './part-of-speech.service';
 import { CreatePartOfSpeechDto } from './dto/create-part-of-speech.dto';
 import { UpdatePartOfSpeechDto } from './dto/update-part-of-speech.dto';
@@ -48,9 +49,14 @@ export class PartOfSpeechController {
     return this.partOfSpeechService.create(dto);
   }
 
-  @ApiOperation({ summary: "So'z turkumi ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "So'z turkumi ro'yxati (pagination, qidiruv, filter)",
+  })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
+  @Public()
   @Get()
   findAll(@Query() query: QueryPartOfSpeechDto) {
     return this.partOfSpeechService.findAll(query);
@@ -67,11 +73,16 @@ export class PartOfSpeechController {
   @ApiOperation({ summary: "So'z turkumini tahrirlash (permission kerak)" })
   @ApiOkResponse({ description: "So'z turkumi yangilandi" })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiNotFoundResponse({ description: "So'z turkumi yoki bog'langan yozuv topilmadi" })
+  @ApiNotFoundResponse({
+    description: "So'z turkumi yoki bog'langan yozuv topilmadi",
+  })
   @ApiConflictResponse({ description: "So'z turkumi allaqachon mavjud" })
   @RequirePermission(PERMISSIONS.PARTS_OF_SPEECH.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePartOfSpeechDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePartOfSpeechDto,
+  ) {
     return this.partOfSpeechService.update(id, dto);
   }
 

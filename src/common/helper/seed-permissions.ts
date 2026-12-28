@@ -1,34 +1,36 @@
 import { PrismaClient } from '../../../generated/prisma/client';
-import { ALL_PERMISSIONS } from './permissions';
-
-const key = (resource: string, action: string) => `${resource}:${action}`;
+import { ALL_PERMISSIONS, permissionKey } from './permissions';
 
 export interface SeedPermissionsResult {
   createdCount: number;
   ids: number[];
 }
 
-// Idempotent: faqat DB da yo'q (resource, action) juftliklarini yaratadi.
-// Natija: yaratilganlar soni va ALL_PERMISSIONS ga mos barcha permission id lari.
 export async function seedPermissions(
   prisma: PrismaClient,
 ): Promise<SeedPermissionsResult> {
   const existing = await prisma.permission.findMany({
     select: { resource: true, action: true },
   });
-  const existingKeys = new Set(existing.map((p) => key(p.resource, p.action)));
+  const existingKeys = new Set(
+    existing.map((p) => permissionKey(p.resource, p.action)),
+  );
 
   const missing = ALL_PERMISSIONS.filter(
-    (p) => !existingKeys.has(key(p.resource, p.action)),
+    (p) => !existingKeys.has(permissionKey(p.resource, p.action)),
   );
+  let createdCount = 0;
   if (missing.length) {
-    await prisma.permission.createMany({
+    // @@unique([resource, action]) — parallel startuplarda ham dublikat yaratilmaydi
+    const { count } = await prisma.permission.createMany({
       data: missing.map(({ resource, action, description }) => ({
         resource,
         action,
         description,
       })),
+      skipDuplicates: true,
     });
+    createdCount = count;
   }
 
   const all = await prisma.permission.findMany({
@@ -37,11 +39,9 @@ export async function seedPermissions(
     },
     select: { id: true },
   });
-  return { createdCount: missing.length, ids: all.map((p) => p.id) };
+  return { createdCount, ids: all.map((p) => p.id) };
 }
 
-// Idempotent: mavjud (roleId, permissionId) juftliklari o'tkazib yuboriladi.
-// Natija: yangi biriktirilgan permissionlar soni.
 export async function assignPermissionsToRole(
   prisma: PrismaClient,
   roleId: number,

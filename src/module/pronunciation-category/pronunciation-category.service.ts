@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -56,19 +57,29 @@ export class PronunciationCategoryService {
     const current = await this.getOrThrow(id);
     const languageId = dto.languageId ?? current.languageId;
     const title = dto.title ?? current.title;
-    if (dto.languageId && dto.languageId !== current.languageId) {
-      await this.ensureLanguage(dto.languageId);
+    if (languageId !== current.languageId) {
+      await this.ensureLanguage(languageId);
+      const pronunciations = await this.db.pronunciation.count({
+        where: { categoryId: id },
+      });
+      if (pronunciations) {
+        throw new BadRequestException(
+          `Talaffuz kategoriyasining tilini o'zgartirib bo'lmaydi: unga ${pronunciations} ta talaffuz bog'langan`,
+        );
+      }
     }
     if (languageId !== current.languageId || title !== current.title) {
       await this.ensureTitleFree(languageId, title, id);
     }
-    const item = await this.db.pronunciationCategory.update({ where: { id }, data: dto });
+    const item = await this.db.pronunciationCategory.update({
+      where: { id },
+      data: dto,
+    });
     return successRes(item);
   }
 
   async remove(id: number) {
     await this.getOrThrow(id);
-    // pronunciations.category_id da onDelete: Cascade yo'q
     const pronunciations = await this.db.pronunciation.count({
       where: { categoryId: id },
     });
@@ -82,7 +93,9 @@ export class PronunciationCategoryService {
   }
 
   private async getOrThrow(id: number) {
-    const item = await this.db.pronunciationCategory.findUnique({ where: { id } });
+    const item = await this.db.pronunciationCategory.findUnique({
+      where: { id },
+    });
     if (!item) {
       throw new NotFoundException('Talaffuz kategoriyasi topilmadi');
     }
@@ -97,7 +110,6 @@ export class PronunciationCategoryService {
     );
   }
 
-  // title til ichida unique: @@unique([languageId, title])
   private async ensureTitleFree(
     languageId: number,
     title: string,

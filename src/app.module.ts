@@ -19,8 +19,11 @@ import { MeaningPropertyModule } from './module/meaning-property/meaning-propert
 import { ExampleModule } from './module/example/example.module';
 import { PronunciationCategoryModule } from './module/pronunciation-category/pronunciation-category.module';
 import { PronunciationModule } from './module/pronunciation/pronunciation.module';
-import { APP_GUARD } from '@nestjs/core';
-import { AuthGuard } from './common/guard/jwt-auth.guard';
+import { ActivityModule } from './module/activity/activity.module';
+import { WordListModule } from './module/word-list/word-list.module';
+import { StudyModule } from './module/study/study.module';
+import { DiscoveryModule } from './module/discovery/discovery.module';
+import { WordRelationModule } from './module/word-relation/word-relation.module';
 
 @Module({
   imports: [
@@ -44,11 +47,12 @@ import { AuthGuard } from './common/guard/jwt-auth.guard';
     ExampleModule,
     PronunciationCategoryModule,
     PronunciationModule,
+    // Learner features (Phase 0) — feature agentlar bu faylni tahrirlamaydi
+    ActivityModule,
+    WordListModule,
+    StudyModule,
+    DiscoveryModule,
+    WordRelationModule,
   ],
-  providers: [
-    // {
-    //   provide: APP_GUARD, useClass: AuthGuard
-    // }
-  ]
 })
 export class AppModule {}

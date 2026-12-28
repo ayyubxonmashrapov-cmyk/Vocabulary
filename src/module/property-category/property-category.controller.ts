@@ -35,21 +35,31 @@ import { QueryPropertyCategoryDto } from './dto/query-property-category.dto';
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
 @Controller('property-categories')
 export class PropertyCategoryController {
-  constructor(private readonly propertyCategoryService: PropertyCategoryService) {}
+  constructor(
+    private readonly propertyCategoryService: PropertyCategoryService,
+  ) {}
 
-  @ApiOperation({ summary: "Xususiyat kategoriyasi yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Xususiyat kategoriyasi yaratildi" })
+  @ApiOperation({
+    summary: 'Xususiyat kategoriyasi yaratish (permission kerak)',
+  })
+  @ApiCreatedResponse({ description: 'Xususiyat kategoriyasi yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Xususiyat kategoriyasi allaqachon mavjud" })
+  @ApiConflictResponse({
+    description: 'Xususiyat kategoriyasi allaqachon mavjud',
+  })
   @RequirePermission(PERMISSIONS.PROPERTY_CATEGORIES.CREATE)
   @Post()
   create(@Body() dto: CreatePropertyCategoryDto) {
     return this.propertyCategoryService.create(dto);
   }
 
-  @ApiOperation({ summary: "Xususiyat kategoriyasi ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "Xususiyat kategoriyasi ro'yxati (pagination, qidiruv, filter)",
+  })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryPropertyCategoryDto) {
@@ -58,26 +68,37 @@ export class PropertyCategoryController {
 
   @ApiOperation({ summary: "Xususiyat kategoriyasini id bo'yicha olish" })
   @ApiOkResponse({ description: "Xususiyat kategoriyasi ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Xususiyat kategoriyasi topilmadi" })
+  @ApiNotFoundResponse({ description: 'Xususiyat kategoriyasi topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.propertyCategoryService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Xususiyat kategoriyasini tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Xususiyat kategoriyasi yangilandi" })
+  @ApiOperation({
+    summary: 'Xususiyat kategoriyasini tahrirlash (permission kerak)',
+  })
+  @ApiOkResponse({ description: 'Xususiyat kategoriyasi yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiNotFoundResponse({ description: "Xususiyat kategoriyasi yoki bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Xususiyat kategoriyasi allaqachon mavjud" })
+  @ApiNotFoundResponse({
+    description: "Xususiyat kategoriyasi yoki bog'langan yozuv topilmadi",
+  })
+  @ApiConflictResponse({
+    description: 'Xususiyat kategoriyasi allaqachon mavjud',
+  })
   @RequirePermission(PERMISSIONS.PROPERTY_CATEGORIES.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePropertyCategoryDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePropertyCategoryDto,
+  ) {
     return this.propertyCategoryService.update(id, dto);
   }
 
-  @ApiOperation({ summary: "Xususiyat kategoriyasini o'chirish (permission kerak)" })
+  @ApiOperation({
+    summary: "Xususiyat kategoriyasini o'chirish (permission kerak)",
+  })
   @ApiOkResponse({ description: "Xususiyat kategoriyasi o'chirildi" })
-  @ApiNotFoundResponse({ description: "Xususiyat kategoriyasi topilmadi" })
+  @ApiNotFoundResponse({ description: 'Xususiyat kategoriyasi topilmadi' })
   @RequirePermission(PERMISSIONS.PROPERTY_CATEGORIES.DELETE)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {

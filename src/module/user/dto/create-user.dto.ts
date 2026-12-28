@@ -13,16 +13,28 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { Gender } from '../../../common/enum';
 import { Trim } from '../../../common/helper/transform';
 
+/** username: trim + kichik harfga o'tkazish (case-insensitive unikal bo'lishi uchun) */
+export const NormalizeUsername = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  );
+
 export class CreateUserDto {
-  @ApiProperty({ type: String, example: 'ali_valiyev', maxLength: 64 })
-  @Trim()
+  @ApiProperty({
+    type: String,
+    example: 'ali_valiyev',
+    maxLength: 64,
+    description: "Kichik harfga o'tkaziladi",
+  })
+  @NormalizeUsername()
   @IsString()
   @MinLength(3)
   @MaxLength(64)
-  @Matches(/^[a-zA-Z0-9_.]+$/, {
+  @Matches(/^[a-z0-9_.]+$/, {
     message: "username faqat harf, raqam, '_' va '.' dan iborat bo'lishi kerak",
   })
   username!: string;
@@ -59,13 +71,22 @@ export class CreateUserDto {
   @IsDateString({ strict: true })
   birthDate!: string;
 
-  @ApiProperty({ type: String, example: 'Secret123', minLength: 6, maxLength: 64 })
+  @ApiProperty({
+    type: String,
+    example: 'Secret123',
+    minLength: 8,
+    maxLength: 64,
+  })
   @IsString()
-  @MinLength(6)
+  @MinLength(8)
   @MaxLength(64)
   password!: string;
 
-  @ApiPropertyOptional({ type: String, example: '+998901234567', maxLength: 32 })
+  @ApiPropertyOptional({
+    type: String,
+    example: '+998901234567',
+    maxLength: 32,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(32)
@@ -77,7 +98,8 @@ export class CreateUserDto {
   @ApiPropertyOptional({
     type: [Number],
     example: [2],
-    description: "Foydalanuvchiga biriktiriladigan rol id lari (update da to'liq almashtiriladi)",
+    description:
+      "Foydalanuvchiga biriktiriladigan rol id lari (update da to'liq almashtiriladi)",
   })
   @IsOptional()
   @IsArray()

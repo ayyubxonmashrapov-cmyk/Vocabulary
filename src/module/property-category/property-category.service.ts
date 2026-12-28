@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -56,19 +57,30 @@ export class PropertyCategoryService {
     const current = await this.getOrThrow(id);
     const languageId = dto.languageId ?? current.languageId;
     const title = dto.title ?? current.title;
-    if (dto.languageId && dto.languageId !== current.languageId) {
-      await this.ensureLanguage(dto.languageId);
+    if (languageId !== current.languageId) {
+      await this.ensureLanguage(languageId);
+      await this.ensureLanguageChangeable(id);
     }
     if (languageId !== current.languageId || title !== current.title) {
       await this.ensureTitleFree(languageId, title, id);
     }
-    const item = await this.db.propertyCategory.update({ where: { id }, data: dto });
+    const item = await this.db.propertyCategory.update({
+      where: { id },
+      data: dto,
+    });
     return successRes(item);
   }
 
   async remove(id: number) {
     await this.getOrThrow(id);
-    // properties va pos_property_categories onDelete: Cascade orqali o'chadi
+    const usages = await this.db.meaningProperty.count({
+      where: { property: { categoryId: id } },
+    });
+    if (usages) {
+      throw new ConflictException(
+        `Xususiyat kategoriyasini o'chirib bo'lmaydi: uning xususiyatlari ${usages} ta ma'noda ishlatilgan`,
+      );
+    }
     await this.db.propertyCategory.delete({ where: { id } });
     return successRes({});
   }
@@ -81,6 +93,20 @@ export class PropertyCategoryService {
     return item;
   }
 
+  private async ensureLanguageChangeable(id: number) {
+    const [properties, links] = await Promise.all([
+      this.db.property.count({ where: { categoryId: id } }),
+      this.db.partOfSpeechPropertyCategory.count({
+        where: { propertyCategoryId: id },
+      }),
+    ]);
+    if (properties || links) {
+      throw new BadRequestException(
+        `Xususiyat kategoriyasining tilini o'zgartirib bo'lmaydi: unga ${properties} ta xususiyat va ${links} ta so'z turkumi bog'langan`,
+      );
+    }
+  }
+
   private ensureLanguage(languageId: number) {
     return ensureExists(
       this.db.language,
@@ -89,7 +115,6 @@ export class PropertyCategoryService {
     );
   }
 
-  // title til ichida unique: @@unique([languageId, title])
   private async ensureTitleFree(
     languageId: number,
     title: string,

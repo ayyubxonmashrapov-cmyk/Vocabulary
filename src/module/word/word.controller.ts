@@ -24,6 +24,8 @@ import { PermissionGuard } from '../../common/guard/permission.guard';
 import { RequirePermission } from '../../common/decorator/permission.decorator';
 import { PERMISSIONS } from '../../common/helper/permissions';
 import { ApiAuth } from '../../common/decorator/api-auth.decorator';
+import { Public } from '../../common/decorator/public.decorator';
+import { IsGuest } from '../../common/decorator/current-user.decorator';
 import { WordService } from './word.service';
 import { CreateWordDto } from './dto/create-word.dto';
 import { UpdateWordDto } from './dto/update-word.dto';
@@ -46,20 +48,29 @@ export class WordController {
     return this.wordService.create(dto);
   }
 
-  @ApiOperation({ summary: "So'z ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "So'z ro'yxati (pagination, qidiruv, filter)",
+    description:
+      "Har bir element: so'z maydonlari, partOfSpeech { id, title } va firstMeaning { id, shortValue, value, cefrLevel } | null (eng kichik position, keyin eng kichik id bo'yicha birinchi ma'no)",
+  })
+  @ApiOkResponse({
+    description:
+      'items (firstMeaning bilan) va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
+  @Public()
   @Get()
-  findAll(@Query() query: QueryWordDto) {
-    return this.wordService.findAll(query);
+  findAll(@Query() query: QueryWordDto, @IsGuest() guest: boolean) {
+    return this.wordService.findAll(query, guest);
   }
 
   @ApiOperation({ summary: "So'zni id bo'yicha olish" })
   @ApiOkResponse({ description: "So'z ma'lumotlari" })
   @ApiNotFoundResponse({ description: "So'z topilmadi" })
+  @Public()
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.wordService.findOne(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @IsGuest() guest: boolean) {
+    return this.wordService.findOne(id, guest);
   }
 
   @ApiOperation({ summary: "So'zni tahrirlash (permission kerak)" })

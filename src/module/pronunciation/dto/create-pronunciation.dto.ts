@@ -18,7 +18,8 @@ export class CreatePronunciationDto {
   @ApiProperty({
     type: Number,
     example: 1,
-    description: "Talaffuz kategoriyasi id si (so'z tiliga tegishli bo'lishi kerak)",
+    description:
+      "Talaffuz kategoriyasi id si (so'z tiliga tegishli bo'lishi kerak)",
   })
   @IsInt()
   @Min(1)

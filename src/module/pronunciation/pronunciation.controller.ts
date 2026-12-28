@@ -36,8 +36,8 @@ import { QueryPronunciationDto } from './dto/query-pronunciation.dto';
 export class PronunciationController {
   constructor(private readonly pronunciationService: PronunciationService) {}
 
-  @ApiOperation({ summary: "Talaffuz yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Talaffuz yaratildi" })
+  @ApiOperation({ summary: 'Talaffuz yaratish (permission kerak)' })
+  @ApiCreatedResponse({ description: 'Talaffuz yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Bog'langan yozuv topilmadi" })
   @RequirePermission(PERMISSIONS.PRONUNCIATIONS.CREATE)
@@ -47,7 +47,9 @@ export class PronunciationController {
   }
 
   @ApiOperation({ summary: "Talaffuz ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryPronunciationDto) {
@@ -56,25 +58,30 @@ export class PronunciationController {
 
   @ApiOperation({ summary: "Talaffuzni id bo'yicha olish" })
   @ApiOkResponse({ description: "Talaffuz ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Talaffuz topilmadi" })
+  @ApiNotFoundResponse({ description: 'Talaffuz topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.pronunciationService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Talaffuzni tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Talaffuz yangilandi" })
+  @ApiOperation({ summary: 'Talaffuzni tahrirlash (permission kerak)' })
+  @ApiOkResponse({ description: 'Talaffuz yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiNotFoundResponse({ description: "Talaffuz yoki bog'langan yozuv topilmadi" })
+  @ApiNotFoundResponse({
+    description: "Talaffuz yoki bog'langan yozuv topilmadi",
+  })
   @RequirePermission(PERMISSIONS.PRONUNCIATIONS.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePronunciationDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePronunciationDto,
+  ) {
     return this.pronunciationService.update(id, dto);
   }
 
   @ApiOperation({ summary: "Talaffuzni o'chirish (permission kerak)" })
   @ApiOkResponse({ description: "Talaffuz o'chirildi" })
-  @ApiNotFoundResponse({ description: "Talaffuz topilmadi" })
+  @ApiNotFoundResponse({ description: 'Talaffuz topilmadi' })
   @RequirePermission(PERMISSIONS.PRONUNCIATIONS.DELETE)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {

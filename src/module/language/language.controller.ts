@@ -37,10 +37,10 @@ import { QueryLanguageDto } from './dto/query-language.dto';
 export class LanguageController {
   constructor(private readonly languageService: LanguageService) {}
 
-  @ApiOperation({ summary: "Til yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Til yaratildi" })
+  @ApiOperation({ summary: 'Til yaratish (permission kerak)' })
+  @ApiCreatedResponse({ description: 'Til yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiConflictResponse({ description: "Til allaqachon mavjud" })
+  @ApiConflictResponse({ description: 'Til allaqachon mavjud' })
   @RequirePermission(PERMISSIONS.LANGUAGES.CREATE)
   @Post()
   create(@Body() dto: CreateLanguageDto) {
@@ -48,7 +48,9 @@ export class LanguageController {
   }
 
   @ApiOperation({ summary: "Til ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryLanguageDto) {
@@ -57,26 +59,29 @@ export class LanguageController {
 
   @ApiOperation({ summary: "Tilni id bo'yicha olish" })
   @ApiOkResponse({ description: "Til ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Til topilmadi" })
+  @ApiNotFoundResponse({ description: 'Til topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.languageService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Tilni tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Til yangilandi" })
+  @ApiOperation({ summary: 'Tilni tahrirlash (permission kerak)' })
+  @ApiOkResponse({ description: 'Til yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Til yoki bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Til allaqachon mavjud" })
+  @ApiConflictResponse({ description: 'Til allaqachon mavjud' })
   @RequirePermission(PERMISSIONS.LANGUAGES.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateLanguageDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateLanguageDto,
+  ) {
     return this.languageService.update(id, dto);
   }
 
   @ApiOperation({ summary: "Tilni o'chirish (permission kerak)" })
   @ApiOkResponse({ description: "Til o'chirildi" })
-  @ApiNotFoundResponse({ description: "Til topilmadi" })
+  @ApiNotFoundResponse({ description: 'Til topilmadi' })
   @ApiConflictResponse({ description: "Unga bog'langan yozuvlar mavjud" })
   @RequirePermission(PERMISSIONS.LANGUAGES.DELETE)
   @Delete(':id')

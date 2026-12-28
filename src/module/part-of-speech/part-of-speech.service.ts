@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -56,19 +57,22 @@ export class PartOfSpeechService {
     const current = await this.getOrThrow(id);
     const languageId = dto.languageId ?? current.languageId;
     const title = dto.title ?? current.title;
-    if (dto.languageId && dto.languageId !== current.languageId) {
-      await this.ensureLanguage(dto.languageId);
+    if (languageId !== current.languageId) {
+      await this.ensureLanguage(languageId);
+      await this.ensureLanguageChangeable(id);
     }
     if (languageId !== current.languageId || title !== current.title) {
       await this.ensureTitleFree(languageId, title, id);
     }
-    const item = await this.db.partOfSpeech.update({ where: { id }, data: dto });
+    const item = await this.db.partOfSpeech.update({
+      where: { id },
+      data: dto,
+    });
     return successRes(item);
   }
 
   async remove(id: number) {
     await this.getOrThrow(id);
-    // words.part_of_speech_id da onDelete: Cascade yo'q
     const words = await this.db.word.count({ where: { partOfSpeechId: id } });
     if (words) {
       throw new ConflictException(
@@ -87,6 +91,20 @@ export class PartOfSpeechService {
     return item;
   }
 
+  private async ensureLanguageChangeable(id: number) {
+    const [words, links] = await Promise.all([
+      this.db.word.count({ where: { partOfSpeechId: id } }),
+      this.db.partOfSpeechPropertyCategory.count({
+        where: { partOfSpeechId: id },
+      }),
+    ]);
+    if (words || links) {
+      throw new BadRequestException(
+        `So'z turkumining tilini o'zgartirib bo'lmaydi: unga ${words} ta so'z va ${links} ta xususiyat kategoriyasi bog'langan`,
+      );
+    }
+  }
+
   private ensureLanguage(languageId: number) {
     return ensureExists(
       this.db.language,
@@ -95,7 +113,6 @@ export class PartOfSpeechService {
     );
   }
 
-  // title til ichida unique: @@unique([languageId, title])
   private async ensureTitleFree(
     languageId: number,
     title: string,

@@ -28,13 +28,14 @@ import { MeaningPropertyService } from './meaning-property.service';
 import { CreateMeaningPropertyDto } from './dto/create-meaning-property.dto';
 import { QueryMeaningPropertyDto } from './dto/query-meaning-property.dto';
 
-// Bog'lovchi (linker) jadval: kalit meaningId + propertyId juftligi
 @ApiTags('Meaning properties')
 @ApiAuth()
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
 @Controller('meaning-properties')
 export class MeaningPropertyController {
-  constructor(private readonly meaningPropertyService: MeaningPropertyService) {}
+  constructor(
+    private readonly meaningPropertyService: MeaningPropertyService,
+  ) {}
 
   @ApiOperation({ summary: "Ma'no xususiyati bog'lash (permission kerak)" })
   @ApiCreatedResponse({ description: "Bog'lanish yaratildi" })
@@ -47,8 +48,13 @@ export class MeaningPropertyController {
     return this.meaningPropertyService.create(dto);
   }
 
-  @ApiOperation({ summary: "Ma'no xususiyati ro'yxati (meaningId / propertyId bo'yicha filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary:
+      "Ma'no xususiyati ro'yxati (meaningId / propertyId bo'yicha filter)",
+  })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryMeaningPropertyDto) {

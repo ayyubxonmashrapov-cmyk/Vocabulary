@@ -37,10 +37,10 @@ import { QueryPermissionDto } from './dto/query-permission.dto';
 export class PermissionController {
   constructor(private readonly permissionService: PermissionService) {}
 
-  @ApiOperation({ summary: "Ruxsat yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Ruxsat yaratildi" })
+  @ApiOperation({ summary: 'Ruxsat yaratish (permission kerak)' })
+  @ApiCreatedResponse({ description: 'Ruxsat yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiConflictResponse({ description: "Ruxsat allaqachon mavjud" })
+  @ApiConflictResponse({ description: 'Ruxsat allaqachon mavjud' })
   @RequirePermission(PERMISSIONS.PERMISSIONS.CREATE)
   @Post()
   create(@Body() dto: CreatePermissionDto) {
@@ -48,7 +48,9 @@ export class PermissionController {
   }
 
   @ApiOperation({ summary: "Ruxsat ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOkResponse({
+    description: 'items va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryPermissionDto) {
@@ -57,26 +59,31 @@ export class PermissionController {
 
   @ApiOperation({ summary: "Ruxsatni id bo'yicha olish" })
   @ApiOkResponse({ description: "Ruxsat ma'lumotlari" })
-  @ApiNotFoundResponse({ description: "Ruxsat topilmadi" })
+  @ApiNotFoundResponse({ description: 'Ruxsat topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.permissionService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Ruxsatni tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Ruxsat yangilandi" })
+  @ApiOperation({ summary: 'Ruxsatni tahrirlash (permission kerak)' })
+  @ApiOkResponse({ description: 'Ruxsat yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiNotFoundResponse({ description: "Ruxsat yoki bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Ruxsat allaqachon mavjud" })
+  @ApiNotFoundResponse({
+    description: "Ruxsat yoki bog'langan yozuv topilmadi",
+  })
+  @ApiConflictResponse({ description: 'Ruxsat allaqachon mavjud' })
   @RequirePermission(PERMISSIONS.PERMISSIONS.UPDATE)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePermissionDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePermissionDto,
+  ) {
     return this.permissionService.update(id, dto);
   }
 
   @ApiOperation({ summary: "Ruxsatni o'chirish (permission kerak)" })
   @ApiOkResponse({ description: "Ruxsat o'chirildi" })
-  @ApiNotFoundResponse({ description: "Ruxsat topilmadi" })
+  @ApiNotFoundResponse({ description: 'Ruxsat topilmadi' })
   @RequirePermission(PERMISSIONS.PERMISSIONS.DELETE)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -10,22 +11,41 @@ import { getPagination, paginatedRes } from '../../common/helper/pagination';
 import { CreateMeaningPropertyDto } from './dto/create-meaning-property.dto';
 import { QueryMeaningPropertyDto } from './dto/query-meaning-property.dto';
 
-const INCLUDE = { meaning: true, property: { include: { category: true } } } satisfies Prisma.MeaningPropertyInclude;
+const INCLUDE = {
+  meaning: true,
+  property: { include: { category: true } },
+} satisfies Prisma.MeaningPropertyInclude;
 
 @Injectable()
 export class MeaningPropertyService {
   constructor(private readonly db: PrismaService) {}
 
+  /**
+   * Tekshiruvlar va yozish bitta Serializable tranzaksiyada bajariladi: parallel
+   * so'rovlar bir xil mutually-exclusive kategoriyadan ikkita xususiyat
+   * qo'sha olmaydi (biri serialization xatosi bilan 409 oladi).
+   */
   async create(dto: CreateMeaningPropertyDto) {
-    await this.validateRelations(dto.meaningId, dto.propertyId);
-    const exists = await this.db.meaningProperty.findUnique({
-      where: { meaningId_propertyId: { meaningId: dto.meaningId, propertyId: dto.propertyId } },
-    });
-    if (exists) {
-      throw new ConflictException("Bu bog'lanish allaqachon mavjud");
+    try {
+      const item = await this.db.$transaction(
+        async (tx) => {
+          await this.validateRelations(tx, dto.meaningId, dto.propertyId);
+          return tx.meaningProperty.create({ data: dto, include: INCLUDE });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+      return successRes(item, 201);
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2034'
+      ) {
+        throw new ConflictException(
+          "Bu ma'noga parallel ravishda xususiyat qo'shilmoqda, qayta urinib ko'ring",
+        );
+      }
+      throw e;
     }
-    const item = await this.db.meaningProperty.create({ data: dto, include: INCLUDE });
-    return successRes(item, 201);
   }
 
   async findAll(query: QueryMeaningPropertyDto) {
@@ -58,7 +78,9 @@ export class MeaningPropertyService {
 
   async remove(meaningId: number, propertyId: number) {
     await this.getOrThrow(meaningId, propertyId);
-    await this.db.meaningProperty.delete({ where: { meaningId_propertyId: { meaningId, propertyId } } });
+    await this.db.meaningProperty.delete({
+      where: { meaningId_propertyId: { meaningId, propertyId } },
+    });
     return successRes({});
   }
 
@@ -72,29 +94,55 @@ export class MeaningPropertyService {
     return item;
   }
 
-  private async validateRelations(meaningId: number, propertyId: number) {
-    const [meaning, property] = await Promise.all([
-      this.db.meaning.findUnique({
-        where: { id: meaningId },
-        select: { id: true },
-      }),
-      this.db.property.findUnique({
-        where: { id: propertyId },
-        select: {
-          categoryId: true,
-          category: { select: { isMutuallyExclusive: true, title: true } },
-        },
-      }),
-    ]);
+  private async validateRelations(
+    tx: Prisma.TransactionClient,
+    meaningId: number,
+    propertyId: number,
+  ) {
+    const meaning = await tx.meaning.findUnique({
+      where: { id: meaningId },
+      select: { word: { select: { partOfSpeechId: true } } },
+    });
+    const property = await tx.property.findUnique({
+      where: { id: propertyId },
+      select: {
+        categoryId: true,
+        category: { select: { isMutuallyExclusive: true, title: true } },
+      },
+    });
     if (!meaning) {
       throw new NotFoundException(`Ma'no topilmadi (meaningId=${meaningId})`);
     }
     if (!property) {
-      throw new NotFoundException(`Xususiyat topilmadi (propertyId=${propertyId})`);
+      throw new NotFoundException(
+        `Xususiyat topilmadi (propertyId=${propertyId})`,
+      );
     }
-    // isMutuallyExclusive kategoriyadan bitta ma'noga faqat bitta xususiyat
+
+    // Kategoriya so'zning turkumiga bog'langan bo'lishi kerak (bu bir xil tilni ham kafolatlaydi)
+    const link = await tx.partOfSpeechPropertyCategory.findUnique({
+      where: {
+        partOfSpeechId_propertyCategoryId: {
+          partOfSpeechId: meaning.word.partOfSpeechId,
+          propertyCategoryId: property.categoryId,
+        },
+      },
+    });
+    if (!link) {
+      throw new BadRequestException(
+        `'${property.category.title}' kategoriyasi bu so'zning turkumiga (partOfSpeechId=${meaning.word.partOfSpeechId}) biriktirilmagan`,
+      );
+    }
+
+    const exists = await tx.meaningProperty.findUnique({
+      where: { meaningId_propertyId: { meaningId, propertyId } },
+    });
+    if (exists) {
+      throw new ConflictException("Bu bog'lanish allaqachon mavjud");
+    }
+
     if (property.category.isMutuallyExclusive) {
-      const sibling = await this.db.meaningProperty.findFirst({
+      const sibling = await tx.meaningProperty.findFirst({
         where: {
           meaningId,
           property: { categoryId: property.categoryId },

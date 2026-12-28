@@ -9,8 +9,13 @@ import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../../core/config';
 import { PERMISSION_KEY } from '../decorator/permission.decorator';
 import { IRequiredPermission } from '../interface/IRequiredPermission';
-import { Roles } from '../enum';
-import { IPayload } from '../interface/IPayload.interface';
+import {
+  getEffectivePermissions,
+  hasSuperadminRole,
+  IAccessRequest,
+  resolveRequestRoles,
+} from '../helper/effective-permissions';
+import { permissionKey } from '../helper/permissions';
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -27,47 +32,21 @@ export class PermissionGuard implements CanActivate {
     if (!required?.length) {
       return true;
     }
-    const req = context.switchToHttp().getRequest();
-    const user: IPayload | undefined = req.user;
+    const req = context.switchToHttp().getRequest<IAccessRequest>();
+    const user = req.user;
     if (!user) {
       throw new UnauthorizedException('Foydalanuvchi topilmadi');
     }
-    if (user.roles.includes(Roles.SUPERADMIN)) {
+    // Rollar JWT dan emas, DB dan olinadi (RolesGuard bilan bitta so'rov bo'lishiladi)
+    const roles = await resolveRequestRoles(this.db, req);
+    if (hasSuperadminRole(roles)) {
       return true;
     }
 
-    const userId = Number(user.sub);
-    // Bitta so'rov: kerakli permission lar + shu userning shaxsiy override i
-    // + shu permission ni beradigan (DB dagi) rollaridan bittasi
-    const permissions = await this.db.permission.findMany({
-      where: {
-        OR: required.map(({ resource, action }) => ({ resource, action })),
-      },
-      select: {
-        resource: true,
-        action: true,
-        users: { where: { userId }, select: { isAllowed: true } },
-        roles: {
-          where: { role: { users: { some: { userId } } } },
-          select: { roleId: true },
-          take: 1,
-        },
-      },
-    });
-
+    // Foydalanuvchi override lari (isAllowed) rol ruxsatlaridan ustun turadi
+    const effective = await getEffectivePermissions(this.db, Number(user.sub));
     for (const { resource, action } of required) {
-      const rows = permissions.filter(
-        (p) => p.resource === resource && p.action === action,
-      );
-      const overrides = rows.flatMap((p) => p.users);
-      let allowed: boolean;
-      if (overrides.length) {
-        // UserPermission ustun: false = aniq taqiq (rol bersa ham)
-        allowed = overrides.every((o) => o.isAllowed);
-      } else {
-        allowed = rows.some((p) => p.roles.length > 0);
-      }
-      if (!allowed) {
+      if (!effective.has(permissionKey(resource, action))) {
         throw new ForbiddenException(
           `Permission denied: ${resource}:${action}`,
         );

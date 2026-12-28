@@ -10,14 +10,24 @@ import type { Request, Response } from 'express';
 import { Prisma } from '../../../generated/prisma/client';
 import { IErrorBody } from '../interface/IErrorBody';
 
+/** body-parser / multer kabi kutubxonalar xatolari uchun o'zbekcha xabarlar */
+const CLIENT_ERROR_MESSAGES: Partial<Record<number, string>> = {
+  [HttpStatus.BAD_REQUEST]: "So'rov formati noto'g'ri",
+  [HttpStatus.PAYLOAD_TOO_LARGE]: "So'rov yoki fayl hajmi juda katta",
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]:
+    "So'rov turi (Content-Type) qo'llab-quvvatlanmaydi",
+};
 
+const MULTER_MESSAGES: Partial<Record<string, string>> = {
+  LIMIT_FILE_SIZE: 'Fayl hajmi juda katta',
+  LIMIT_FILE_COUNT: "Fayllar soni ruxsat etilganidan ko'p",
+  LIMIT_UNEXPECTED_FILE: 'Kutilmagan fayl maydoni',
+  LIMIT_PART_COUNT: "So'rov qismlari soni juda ko'p",
+  LIMIT_FIELD_KEY: 'Maydon nomi juda uzun',
+  LIMIT_FIELD_VALUE: 'Maydon qiymati juda uzun',
+  LIMIT_FIELD_COUNT: "Maydonlar soni juda ko'p",
+};
 
-/**
- * Global exception filter:
- *  - HttpException -> o'z holicha
- *  - Prisma xatolari -> mos HTTP status (xavfsizlik to'ri)
- *  - Noma'lum xatolar -> 500 (ichki tafsilotlar foydalanuvchiga chiqmaydi)
- */
 @Catch()
 export class PrismaExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(PrismaExceptionFilter.name);
@@ -44,7 +54,7 @@ export class PrismaExceptionFilter implements ExceptionFilter {
       if (typeof response === 'string') {
         return { statusCode: status, message: response, error: exception.name };
       }
-      return { statusCode: status, ...(response as object) } as IErrorBody;
+      return { statusCode: status, ...response } as IErrorBody;
     }
 
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {
@@ -59,11 +69,73 @@ export class PrismaExceptionFilter implements ExceptionFilter {
       };
     }
 
+    const clientError = this.fromClientError(exception);
+    if (clientError) {
+      return clientError;
+    }
+
     return {
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       message: 'Serverda kutilmagan xatolik yuz berdi',
       error: 'Internal Server Error',
     };
+  }
+
+  /**
+   * HttpException bo'lmagan, lekin 4xx `status`/`statusCode` olib yuradigan xatolar
+   * (body-parser SyntaxError 400, PayloadTooLarge 413, multer xatolari).
+   */
+  private fromClientError(exception: unknown): IErrorBody | undefined {
+    if (typeof exception !== 'object' || exception === null) {
+      return undefined;
+    }
+    const e = exception as {
+      status?: unknown;
+      statusCode?: unknown;
+      code?: unknown;
+      name?: unknown;
+    };
+
+    if (e.name === 'MulterError') {
+      const code = typeof e.code === 'string' ? e.code : '';
+      const statusCode =
+        code === 'LIMIT_FILE_SIZE'
+          ? HttpStatus.PAYLOAD_TOO_LARGE
+          : HttpStatus.BAD_REQUEST;
+      return {
+        statusCode,
+        message: MULTER_MESSAGES[code] ?? 'Fayl yuklashda xatolik',
+        error:
+          statusCode === HttpStatus.PAYLOAD_TOO_LARGE
+            ? 'Payload Too Large'
+            : 'Bad Request',
+      };
+    }
+
+    const raw = typeof e.status === 'number' ? e.status : e.statusCode;
+    if (
+      typeof raw !== 'number' ||
+      !Number.isInteger(raw) ||
+      raw < 400 ||
+      raw > 499
+    ) {
+      return undefined;
+    }
+    return {
+      statusCode: raw,
+      message: CLIENT_ERROR_MESSAGES[raw] ?? "So'rovni qayta ishlab bo'lmadi",
+      error: this.reasonPhrase(raw),
+    };
+  }
+
+  private reasonPhrase(status: number): string {
+    const name = HttpStatus[status] as string | undefined;
+    if (!name) return 'Client Error';
+    return name
+      .toLowerCase()
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
   }
 
   private fromKnownError(
@@ -88,7 +160,6 @@ export class PrismaExceptionFilter implements ExceptionFilter {
           error: 'Not Found',
         };
       case 'P2003':
-        // DELETE: boshqa yozuvlar unga bog'langan; aks holda: bog'langan yozuv yo'q
         return req.method === 'DELETE'
           ? {
               statusCode: HttpStatus.CONFLICT,
@@ -128,7 +199,7 @@ export class PrismaExceptionFilter implements ExceptionFilter {
   }
 
   private target(e: Prisma.PrismaClientKnownRequestError): string | undefined {
-    const meta = e.meta as Record<string, unknown> | undefined;
+    const meta = e.meta;
     const target = meta?.target ?? meta?.column_name ?? meta?.field_name;
     if (Array.isArray(target)) return target.join(', ');
     return typeof target === 'string' ? target : undefined;

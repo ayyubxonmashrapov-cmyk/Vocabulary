@@ -1,98 +1,73 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Lug'at — backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS 11 + Prisma 7 + PostgreSQL API for the Vocabulary (lug'at) app: dictionaries, search,
+word lists, flashcards (SM-2), quizzes, XP and streaks, roles and permissions.
+The frontend lives in `../Vocabulary-frontend`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Run
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+You need Node.js and a PostgreSQL database.
 
 ```bash
-$ npm install
+cp .env.example .env          # then fill in the values
+npm install
+npm run prisma:generate       # Prisma client into generated/prisma
+npm run prisma:deploy         # apply migrations
+npm run seed:taxonomy         # languages, parts of speech, properties
+npm run seed:dictionaries     # en-uz, de-uz, fr-uz starter dictionaries
+npm run start:dev             # http://localhost:3000/api/v1
 ```
 
-## Compile and run the project
+Swagger UI: `http://localhost:3000/docs`.
 
-```bash
-# development
-$ npm run start
+After pulling changes to `prisma/`, run `prisma:generate` and `prisma:deploy` again.
 
-# watch mode
-$ npm run start:dev
+On startup the app creates the `superadmin` role, all permissions and, if `SUPERADMIN_PASSWORD`
+is set, the superadmin user.
 
-# production mode
-$ npm run start:prod
-```
+## Environment
 
-## Run tests
+| Variable                                  | Required | Notes                                                              |
+| ----------------------------------------- | -------- | ------------------------------------------------------------------ |
+| `DATABASE_URL`                            | yes      | PostgreSQL connection string                                       |
+| `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`   | yes      | Must differ from each other                                        |
+| `ACCESS_TOKEN_TIME`, `REFRESH_TOKEN_TIME` | no       | Default `15m` and `7d`                                             |
+| `PORT`                                    | no       | Default `3000`                                                     |
+| `CORS_ORIGIN`                             | no       | Frontend origins, comma separated. Default `http://localhost:5173` |
+| `SUPERADMIN_*`                            | no       | No superadmin user is created without `SUPERADMIN_PASSWORD`        |
 
-```bash
-# unit tests
-$ npm run test
+## Scripts
 
-# e2e tests
-$ npm run test:e2e
+| Script                   | What it does                                        |
+| ------------------------ | --------------------------------------------------- |
+| `npm run start:dev`      | Dev server with watch                               |
+| `npm run build`          | Build into `dist/`                                  |
+| `npm run start:prod`     | Run the build                                       |
+| `npm test`               | Unit tests                                          |
+| `E2E=1 npm run test:e2e` | e2e test, needs a database. Skipped without `E2E=1` |
+| `npm run lint`           | ESLint with `--fix`                                 |
+| `npm run seed:demo`      | Demo dictionaries (`seed:demo:clean` removes them)  |
+| `npm run renormalize`    | Recalculates normalized search values               |
 
-# test coverage
-$ npm run test:cov
-```
+`seed:taxonomy`, `seed:dictionaries` and `renormalize` accept `-- --dry-run`.
 
-## Deployment
+## How it works
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- **Auth.** JWT in httpOnly cookies. Refresh tokens are rotated and stored as sessions. Reusing an
+  old refresh token ends all sessions, except within 10 seconds of rotation, when another tab is
+  refreshing at the same time.
+- **Access.** `resource:action` permissions come from roles plus per-user allow or deny overrides.
+  Dictionaries, words, search, word relations and the word of the day can be read without an
+  account, but guests see only active dictionaries. Mark such endpoints with `@Public()`. Other GET
+  endpoints are open to any signed-in user, and user data needs `users:read`.
+- **Dictionary download.** `GET /dictionaries/:id/export` returns a whole active dictionary so the
+  browser can search it without the database. The gzipped file is kept in process memory for 5
+  minutes and dropped when content is edited through the API. After `seed:dictionaries`, the new
+  words can take up to 5 minutes to appear in it. The browser search copies the logic of
+  `word.service.ts` and `search.service.ts`, so change both together.
+- **Attempt limits.** Sign-in: 10 per 15 minutes for one username and IP, 100 per 15 minutes for one
+  IP. Sign-up: 30 per hour for one IP. Counters are kept in process memory. Behind a reverse proxy,
+  set Express `trust proxy`, or all users share the proxy's IP.
+- **XP.** Saving a word gives XP once per meaning. Streak days use the Asia/Tashkent time zone.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The learner features API is described in `docs/learner-features-contract.md`.

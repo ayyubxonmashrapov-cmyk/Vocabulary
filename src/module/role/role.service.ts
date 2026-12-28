@@ -13,6 +13,11 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { QueryRoleDto } from './dto/query-role.dto';
 
+/** Ro'yxatda har bir rol uchun foydalanuvchi va permissionlar soni */
+const ROLE_LIST_INCLUDE = {
+  _count: { select: { users: true, permissions: true } },
+} satisfies Prisma.RoleInclude;
+
 @Injectable()
 export class RoleService {
   constructor(private readonly db: PrismaService) {}
@@ -30,6 +35,7 @@ export class RoleService {
     const [items, total] = await this.db.$transaction([
       this.db.role.findMany({
         where,
+        include: ROLE_LIST_INCLUDE,
         orderBy: { id: 'asc' },
         ...getPagination(query),
       }),
@@ -65,7 +71,6 @@ export class RoleService {
   async remove(id: number) {
     const role = await this.getOrThrow(id);
     this.protectSuperadmin(role.title, "o'chirib");
-    // user_roles va role_permissions onDelete: Cascade orqali o'chadi
     await this.db.role.delete({ where: { id } });
     return successRes({});
   }
@@ -88,9 +93,8 @@ export class RoleService {
     }
   }
 
-  // superadmin rolisiz tizimga hech kim kira olmay qoladi
   private protectSuperadmin(title: string, action: string) {
-    if (title === Roles.SUPERADMIN) {
+    if (title === (Roles.SUPERADMIN as string)) {
       throw new BadRequestException(`superadmin rolini ${action} bo'lmaydi`);
     }
   }

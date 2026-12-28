@@ -1,5 +1,4 @@
 export interface IRequiredPermission {
-    resource: string;
-    action: string;
-  }
-  
+  resource: string;
+  action: string;
+}

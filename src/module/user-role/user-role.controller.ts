@@ -30,7 +30,6 @@ import { UserRoleService } from './user-role.service';
 import { CreateUserRoleDto } from './dto/create-user-role.dto';
 import { QueryUserRoleDto } from './dto/query-user-role.dto';
 
-// Bog'lovchi (linker) jadval: kalit userId + roleId juftligi
 @ApiTags('User roles')
 @ApiAuth()
 @UseGuards(AuthGuard, RolesGuard, PermissionGuard)
@@ -46,26 +45,30 @@ export class UserRoleController {
   @RequirePermission(PERMISSIONS.USER_ROLES.CREATE)
   @Post()
   create(@Body() dto: CreateUserRoleDto, @CurrentUser() currentUser: IPayload) {
-    return this.userRoleService.create(dto, currentUser.roles);
+    return this.userRoleService.create(dto, currentUser);
   }
 
   @ApiOperation({
-    summary: "Foydalanuvchi roli ro'yxati (userId / roleId bo'yicha filter)",
+    summary:
+      "Foydalanuvchi roli ro'yxati (userId / roleId bo'yicha filter, users:read kerak)",
   })
   @ApiOkResponse({
     description: 'items va meta (total, page, limit, totalPages)',
   })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
+  @RequirePermission(PERMISSIONS.USERS.READ)
   @Get()
   findAll(@Query() query: QueryUserRoleDto) {
     return this.userRoleService.findAll(query);
   }
 
   @ApiOperation({
-    summary: "Foydalanuvchi rolini kalit juftligi bo'yicha olish",
+    summary:
+      "Foydalanuvchi rolini kalit juftligi bo'yicha olish (users:read kerak)",
   })
   @ApiOkResponse({ description: "Bog'lanish ma'lumotlari" })
   @ApiNotFoundResponse({ description: "Bog'lanish topilmadi" })
+  @RequirePermission(PERMISSIONS.USERS.READ)
   @Get(':userId/:roleId')
   findOne(
     @Param('userId', ParseIntPipe) userId: number,
@@ -86,6 +89,6 @@ export class UserRoleController {
     @Param('roleId', ParseIntPipe) roleId: number,
     @CurrentUser() currentUser: IPayload,
   ) {
-    return this.userRoleService.remove(userId, roleId, currentUser.roles);
+    return this.userRoleService.remove(userId, roleId, currentUser);
   }
 }

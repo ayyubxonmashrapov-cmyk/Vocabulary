@@ -4,7 +4,6 @@ import { IsEnum, IsInt, IsOptional, Min } from 'class-validator';
 import { SearchPaginationDto } from '../../../common/dto/pagination.dto';
 import { CefrLevel } from '../../../common/enum';
 
-// search: value, shortValue bo'yicha
 export class QueryMeaningDto extends SearchPaginationDto {
   @ApiPropertyOptional({ type: Number, example: 1 })
   @IsOptional()

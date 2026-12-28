@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -26,6 +27,9 @@ export class PropertyService {
   async findAll(query: QueryPropertyDto) {
     const where: Prisma.PropertyWhereInput = {
       categoryId: query.categoryId,
+      ...(query.languageId !== undefined && {
+        category: { languageId: query.languageId },
+      }),
       ...(query.search && {
         value: { contains: query.search, mode: 'insensitive' },
       }),
@@ -58,17 +62,34 @@ export class PropertyService {
     const value = dto.value ?? current.value;
     if (categoryId !== current.categoryId) {
       await this.ensureCategory(categoryId);
+      const usages = await this.countUsages(id);
+      if (usages) {
+        throw new BadRequestException(
+          `Xususiyat kategoriyasini o'zgartirib bo'lmaydi: u ${usages} ta ma'noda ishlatilgan`,
+        );
+      }
     }
-    if (categoryId !== current.categoryId || value !== current.value) {
+    if (
+      categoryId !== current.categoryId ||
+      value.toLowerCase() !== current.value.toLowerCase()
+    ) {
       await this.ensureValueFree(categoryId, value, id);
     }
-    const property = await this.db.property.update({ where: { id }, data: dto });
+    const property = await this.db.property.update({
+      where: { id },
+      data: dto,
+    });
     return successRes(property);
   }
 
   async remove(id: number) {
     await this.getOrThrow(id);
-    // meaning_properties onDelete: Cascade orqali o'chadi
+    const usages = await this.countUsages(id);
+    if (usages) {
+      throw new ConflictException(
+        `Xususiyatni o'chirib bo'lmaydi: u ${usages} ta ma'noda ishlatilgan`,
+      );
+    }
     await this.db.property.delete({ where: { id } });
     return successRes({});
   }
@@ -81,6 +102,10 @@ export class PropertyService {
     return property;
   }
 
+  private countUsages(propertyId: number) {
+    return this.db.meaningProperty.count({ where: { propertyId } });
+  }
+
   private ensureCategory(categoryId: number) {
     return ensureExists(
       this.db.propertyCategory,
@@ -89,14 +114,17 @@ export class PropertyService {
     );
   }
 
-  // bitta kategoriya ichida bir xil qiymat takrorlanmasin
   private async ensureValueFree(
     categoryId: number,
     value: string,
     exceptId?: number,
   ) {
     const exists = await this.db.property.findFirst({
-      where: { categoryId, value, ...(exceptId && { NOT: { id: exceptId } }) },
+      where: {
+        categoryId,
+        value: { equals: value, mode: 'insensitive' },
+        ...(exceptId && { NOT: { id: exceptId } }),
+      },
       select: { id: true },
     });
     if (exists) {

@@ -37,37 +37,44 @@ import { QueryRoleDto } from './dto/query-role.dto';
 export class RoleController {
   constructor(private readonly roleService: RoleService) {}
 
-  @ApiOperation({ summary: "Rol yaratish (permission kerak)" })
-  @ApiCreatedResponse({ description: "Rol yaratildi" })
+  @ApiOperation({ summary: 'Rol yaratish (permission kerak)' })
+  @ApiCreatedResponse({ description: 'Rol yaratildi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
-  @ApiConflictResponse({ description: "Rol allaqachon mavjud" })
+  @ApiConflictResponse({ description: 'Rol allaqachon mavjud' })
   @RequirePermission(PERMISSIONS.ROLES.CREATE)
   @Post()
   create(@Body() dto: CreateRoleDto) {
     return this.roleService.create(dto);
   }
 
-  @ApiOperation({ summary: "Rol ro'yxati (pagination, qidiruv, filter)" })
-  @ApiOkResponse({ description: "items va meta (total, page, limit, totalPages)" })
+  @ApiOperation({
+    summary: "Rol ro'yxati (pagination, qidiruv, filter)",
+    description:
+      'Har bir element: rol maydonlari va _count { users, permissions } (biriktirilgan foydalanuvchilar va permissionlar soni)',
+  })
+  @ApiOkResponse({
+    description:
+      'items (_count { users, permissions } bilan) va meta (total, page, limit, totalPages)',
+  })
   @ApiBadRequestResponse({ description: "Query parametrlari noto'g'ri" })
   @Get()
   findAll(@Query() query: QueryRoleDto) {
     return this.roleService.findAll(query);
   }
 
-  @ApiOperation({ summary: "Rolni id boyicha olish" })
-  @ApiOkResponse({ description: "Rol malumotlari" })
-  @ApiNotFoundResponse({ description: "Rol topilmadi" })
+  @ApiOperation({ summary: 'Rolni id boyicha olish' })
+  @ApiOkResponse({ description: 'Rol malumotlari' })
+  @ApiNotFoundResponse({ description: 'Rol topilmadi' })
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.roleService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Rolni tahrirlash (permission kerak)" })
-  @ApiOkResponse({ description: "Rol yangilandi" })
+  @ApiOperation({ summary: 'Rolni tahrirlash (permission kerak)' })
+  @ApiOkResponse({ description: 'Rol yangilandi' })
   @ApiBadRequestResponse({ description: 'Validatsiya xatosi' })
   @ApiNotFoundResponse({ description: "Rol yoki bog'langan yozuv topilmadi" })
-  @ApiConflictResponse({ description: "Rol allaqachon mavjud" })
+  @ApiConflictResponse({ description: 'Rol allaqachon mavjud' })
   @RequirePermission(PERMISSIONS.ROLES.UPDATE)
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateRoleDto) {
@@ -76,7 +83,7 @@ export class RoleController {
 
   @ApiOperation({ summary: "Rolni o'chirish (permission kerak)" })
   @ApiOkResponse({ description: "Rol o'chirildi" })
-  @ApiNotFoundResponse({ description: "Rol topilmadi" })
+  @ApiNotFoundResponse({ description: 'Rol topilmadi' })
   @RequirePermission(PERMISSIONS.ROLES.DELETE)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
